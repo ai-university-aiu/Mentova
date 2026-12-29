@@ -97,7 +97,7 @@ sb26_palette(Frame, Pal) :-
 % sb26_dedup_pal: keep the first click point per colour.
 sb26_dedup_pal([], []).
 sb26_dedup_pal([pt(C, X, Y) | T], [pt(C, X, Y) | R]) :-
-    exclude([pt(C2,_,_)]>>(C2 == C), T, T2),
+    exclude({C}/[pt(C2,_,_)]>>(C2 == C), T, T2),
     sb26_dedup_pal(T2, R).
 
 % sb26_markers(+Frame, -Markers): the centre placeholder markers as mk(X, Y), left->
@@ -114,7 +114,7 @@ sb26_best_row(Frame, R0, R1, Bg, MinLen, Row, Runs) :-
     findall(N-r(R, Rs),
         ( between(R0, R1, R), sb26_row(Frame, R, RowCells),
           sb26_row_runs(RowCells, Bg, All),
-          include([run(_,A,B)]>>(B - A + 1 >= MinLen), All, Rs),
+          include({MinLen}/[run(_,A,B)]>>(B - A + 1 >= MinLen), All, Rs),
           length(Rs, N) ),
         Scored),
     Scored \== [],

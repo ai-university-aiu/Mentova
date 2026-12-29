@@ -556,7 +556,7 @@ mentova_query(inductive, induce(Pos, Neg, BG, HeldOut),
     % Check that 'Rule' is unifiable with '(Head :- Body)'.
     Rule = (Head :- Body),
     % State a fact for 'maplist' with the arguments listed below.
-    maplist([Ex, Ex-Verdict]>>(
+    maplist({Head,Body}/[Ex, Ex-Verdict]>>(
         % Continue the multi-line expression started above.
         copy_term(Head-Body, Ex-BodyInst),
         % Continue the multi-line expression started above.

@@ -140,9 +140,9 @@ arc_expected(fill_border, [[5,5,5],[5,2,5],[5,5,5]]).
 % Define a clause for 'arc_grid_transform' — recolor_nonblack(C) replaces all non-zero cells with C.
 arc_grid_transform(recolor_nonblack(C), InputGrid, OutputGrid) :-
     % Apply the recolor transformation to each row of the grid.
-    maplist([InRow, OutRow]>>(
+    maplist({C}/[InRow, OutRow]>>(
         % For each row, recolor each cell that is not black (0).
-        maplist([In, Out]>>(
+        maplist({C}/[In, Out]>>(
             % If the cell is black, keep it black; otherwise replace with colour C.
             ( In =:= 0 -> Out = 0 ; Out = C )
         % Apply to every cell in the row.

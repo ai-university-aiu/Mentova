@@ -288,7 +288,7 @@ mentova_track_a(shared_genes(DiseaseA, DiseaseB),
     % Collect all genes associated with the second disease.
     findall(Gene, disease_gene(DiseaseB, Gene, _), GenesB),
     % Find the intersection of the two gene lists.
-    include([G]>>(member(G, GenesB)), GenesA, Shared),
+    include({GenesB}/[G]>>(member(G, GenesB)), GenesA, Shared),
     % Require at least one shared gene.
     Shared \= [].
 

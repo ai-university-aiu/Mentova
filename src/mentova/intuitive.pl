@@ -51,7 +51,7 @@ prototype(vessel, [floats, carries_cargo, on_water],                 ship).
 % Define a clause for 'match score': succeed when the following conditions hold.
 match_score(Profile, ProtoFeatures, Score) :-
     % State a fact for 'include' with the arguments listed below.
-    include([F]>>(member(F, Profile)), ProtoFeatures, Matched),
+    include({Profile}/[F]>>(member(F, Profile)), ProtoFeatures, Matched),
     % Unify 'M' with the number of elements in list 'Matched'.
     length(Matched, M),
     % Unify 'Total' with the number of elements in list 'ProtoFeatures'.
@@ -137,7 +137,7 @@ mentova_intuitive(match_detail(Profile, Category), detail(Category, Score, Match
     % State a fact for 'prototype' with the arguments listed below.
     prototype(Category, PF, _),
     % State a fact for 'include' with the arguments listed below.
-    include([F]>>(member(F, Profile)), PF, Matched),
+    include({Profile}/[F]>>(member(F, Profile)), PF, Matched),
     % Unify 'M' with the number of elements in list 'Matched'.
     length(Matched, M),
     % Unify 'Total' with the number of elements in list 'PF'.

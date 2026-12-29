@@ -882,6 +882,8 @@ Each demo is runnable end-to-end.
 
 **Prerequisite:** [PrologAI](https://github.com/ai-university-aiu/PrologAI) and SWI-Prolog 9.0.4+ (SWI stands for Sociaal-Wetenschappelijke Informatica — the University of Amsterdam research group where Jan Wielemaker created it in 1987; SWI is the Dutch name for Social Scientific Informatics)
 
+**SWI-Prolog 11:** checked on 11.0.4 on 2026-12-29 (full ARC-AGI-1 400/400 and ARC-AGI-2 120/120). Every lambda that uses an outer value must declare it, as in `{Grid}/[Row]>>Body`.
+
 No large language model (LLM) required.
 
 No pretraining required.
