@@ -101,7 +101,7 @@ arc2_transform(transpose, Grid, Result) :-
     Grid = [FirstRow|_],
     length(FirstRow, NCols),
     numlist(1, NCols, ColIdxs),
-    maplist([CI, Col]>>(maplist([R, E]>>(nth1(CI, R, E)), Grid, Col)), ColIdxs, Result).
+    maplist({Grid}/[CI, Col]>>(maplist({CI}/[R, E]>>(nth1(CI, R, E)), Grid, Col)), ColIdxs, Result).
 
 % Enumerate rotate_90_cw as a known rule name.
 arc2_named_rule(rotate_90_cw).
@@ -2073,9 +2073,9 @@ arc2_apply_plus_recolor(Grid, A, B, Result) :-
     sort(PlusCellsList, PlusCells),
     % Build result grid: replace plus cells with B, leave rest unchanged.
     numlist(0, MaxR, Rows),
-    maplist([R, Row]>>(
+    maplist({Grid,B,MaxC,PlusCells}/[R, Row]>>(
         numlist(0, MaxC, Cols),
-        maplist([C, Cell]>>(
+        maplist({Grid,B,R,PlusCells}/[C, Cell]>>(
             ( member(R-C, PlusCells) ->
                 Cell = B
             ;   arc2_cell_(Grid, R, C, Cell)
@@ -2188,14 +2188,14 @@ arc2_comp_adjacent_(comp(_,C1), comp(_,C2)) :-
 % arc2_nbr_map_/2: build a list of comp-neighbors pairs for all components.
 arc2_nbr_map_(Comps, Map) :-
 %   For each component, find all other components adjacent to it.
-    maplist([C, C-Ns]>>(
-        include([X]>>(X \= C, arc2_comp_adjacent_(C, X)), Comps, Ns)
+    maplist({Comps}/[C, C-Ns]>>(
+        include({C}/[X]>>(X \= C, arc2_comp_adjacent_(C, X)), Comps, Ns)
     ), Comps, Map).
 
 % arc2_chain_endpoints_/3: components with at most one neighbor (chain ends).
 arc2_chain_endpoints_(Comps, NbrMap, Ends) :-
 %   Endpoint = degree 0 or degree 1 in the adjacency graph.
-    include([C]>>(
+    include({NbrMap}/[C]>>(
         member(C-Ns, NbrMap), length(Ns, L), L =< 1
     ), Comps, Ends).
 
@@ -3072,8 +3072,8 @@ arc2_transform(staircase_lift, Grid, Result) :-
 %   Enumerate all column indices.
     numlist(0, 19, Colssl),
 %   Map each row index to a result row.
-    maplist([R, RRow]>>(
-        maplist([C, V]>>(arc2_sl_val_(R, C, Obssl, V)), Colssl, RRow)
+    maplist({Obssl,Colssl}/[R, RRow]>>(
+        maplist({Obssl,R}/[C, V]>>(arc2_sl_val_(R, C, Obssl, V)), Colssl, RRow)
     ), Rowssl, Result).
 
 % arc2_sl_col_h_(+Grid, +Col, -H): count consecutive 5s from row 5 upward.
@@ -3257,9 +3257,9 @@ arc2_transform(bar_sort, Grid, Result) :-
 %   Build column index list 0..NC-1.
     NC1 is NC - 1, numlist(0, NC1, CIdxs),
 %   Construct each output row.
-    maplist([RI, ORow]>>(
+    maplist({BG,DivIdx,DivRow,Bars,SortedPairs,CIdxs}/[RI, ORow]>>(
 %       Construct each cell in this row.
-        maplist([CI, Cell]>>(
+        maplist({BG,DivIdx,DivRow,Bars,SortedPairs,RI}/[CI, Cell]>>(
 %           Delegate cell value to the cell-selector.
             arc2_bs_cell_(RI, CI, DivIdx, DivRow, BG, Bars, SortedPairs, Cell)
         ), CIdxs, ORow)
@@ -3460,8 +3460,8 @@ arc2_po_panels_(Grid, Panels) :-
         arc2_po_slice_(Full, 19, 23, P4R)
     ), ContentRows, Sliced),
 % Transpose: gather per-panel row lists from the per-content-row slices.
-    maplist([PIdx, Panel]>>(
-        maplist([QuadRow, PRow]>>(nth0(PIdx, QuadRow, PRow)), Sliced, Panel)
+    maplist({Sliced}/[PIdx, Panel]>>(
+        maplist({PIdx}/[QuadRow, PRow]>>(nth0(PIdx, QuadRow, PRow)), Sliced, Panel)
     ), [0,1,2,3], Panels).
 
 % arc2_po_slice_(+Row, +From, +To, -Sub): extract columns From..To (0-indexed, inclusive).
@@ -3469,7 +3469,7 @@ arc2_po_slice_(Row, From, To, Sub) :-
 % Generate column index list From..To.
     numlist(From, To, Cols),
 % Extract the value at each column index from Row.
-    maplist([C, V]>>(nth0(C, Row, V)), Cols, Sub).
+    maplist({Row}/[C, V]>>(nth0(C, Row, V)), Cols, Sub).
 
 % arc2_po_flat3_(+S1, +S2, +S3, -Cells): all cells from three 5x5 panels as a flat list.
 arc2_po_flat3_(S1, S2, S3, Cells) :-
@@ -3529,8 +3529,8 @@ arc2_po_build_result_(Grid, OBg, S2, S3, InBg, Wall, Reachable, Result) :-
     length(Grid, NR), NR1 is NR - 1, numlist(0, NR1, RIdxs),
     nth0(0, Grid, Row0g), length(Row0g, NC), NC1 is NC - 1, numlist(0, NC1, CIdxs),
 % Build each output row.
-    maplist([RI, OutRow]>>(
-        maplist([CI, Cell]>>(
+    maplist({Grid,OBg,S2,S3,InBg,Wall,Reachable,CIdxs}/[RI, OutRow]>>(
+        maplist({Grid,OBg,S2,S3,InBg,Wall,Reachable,RI}/[CI, Cell]>>(
 % Columns 19-23 in content rows (RI 1-5) are filled from s2/s3/wall/reachable.
             ( CI >= 19, CI =< 23 ->
                 PR is RI - 1, PC is CI - 19,
@@ -3606,8 +3606,8 @@ arc2_transform(apex_shadow, Grid, Result) :-
     as_count_hits_(AsBgSorted_, AsBgCounts_),
 % Build result: recolor cells get 9, bg single-hit get 9, double-hit get 1.
     numlist(0, AsNR1_, AsRI_), numlist(0, AsNC1_, AsCI_),
-    maplist([RI_,OutRow_]>>(
-        maplist([CI_,Cell_]>>(
+    maplist({Grid,AsRecolor_,AsBgCounts_,AsCI_}/[RI_,OutRow_]>>(
+        maplist({Grid,AsRecolor_,AsBgCounts_,RI_}/[CI_,Cell_]>>(
             nth0(RI_,Grid,AsGRow__), nth0(CI_,AsGRow__,AsOrig__),
 % Recolor takes priority, then collision (2+ hits), then shadow-9 (1 hit).
             ( member(r(RI_,CI_), AsRecolor_) ->
@@ -3732,7 +3732,7 @@ as_corner_(Comp, Corner) :-
     member(Corner, Comp),
     Corner = r(R,C),
 % Count 4-connected neighbours that are also in the component.
-    include([r(NR,NC)]>>(D is abs(NR-R)+abs(NC-C), D =:= 1), Comp, Ns4),
+    include({R,C}/[r(NR,NC)]>>(D is abs(NR-R)+abs(NC-C), D =:= 1), Comp, Ns4),
     length(Ns4, 2), !.
 
 % as_shadow9_(+Targets, +Grid, +Bg, +NRows, +NCols, -Cells): expand non-bg targets.
@@ -3799,7 +3799,7 @@ sr_color_groups_(Grid, Bg, Groups) :-
     findall(V, member(V-_, SrPairs_), SrVs0_),
     sort(SrVs0_, SrVs_),
 % Group all rc(R,C) for each distinct colour.
-    maplist([V,V-Cells]>>(findall(rc(R,C), member(V-rc(R,C), SrPairs_), Cells)),
+    maplist({SrPairs_}/[V,V-Cells]>>(findall(rc(R,C), member(V-rc(R,C), SrPairs_), Cells)),
         SrVs_, Groups).
 
 % sr_all_orphans_(+Groups, -Orphans)
@@ -3845,7 +3845,7 @@ sr_min_orphans_([Ax2|Rest], Cells, Orphans) :-
 % Cell rc(R,C) is an orphan when rc(R, Ax2-C) is absent from Cells.
 sr_orphans_for_axis_(Cells, Ax2, Orphans) :-
 % Filter to cells whose column mirror is not present.
-    include([rc(R,C)]>>(MirC is Ax2 - C, \+ member(rc(R,MirC), Cells)),
+    include({Cells,Ax2}/[rc(R,C)]>>(MirC is Ax2 - C, \+ member(rc(R,MirC), Cells)),
         Cells, Orphans).
 
 % sr_remove_rows_(+Grid, +R, +Bg, +Orphans, -Result)
@@ -4402,7 +4402,7 @@ arc2_induce_rule(TrainingPairs, odd_col) :-
 
 % Define arc2_recolor_grid/3: apply Map to every cell in Grid.
 arc2_recolor_grid(Map, Grid, Result) :-
-    maplist([Row, Row2]>>(maplist(arc2_recolor_cell_(Map), Row, Row2)), Grid, Result).
+    maplist({Map}/[Row, Row2]>>(maplist(arc2_recolor_cell_(Map), Row, Row2)), Grid, Result).
 
 % arc2_recolor_cell_(+Map, +OldColor, -NewColor): map one cell through Map.
 arc2_recolor_cell_(Map, Old, New) :-
@@ -4468,7 +4468,7 @@ ra_nbrs4_(R, C, NR, NC, Nbrs) :-
 % Compute adjacent row/col indices.
     R1_ is R - 1, R2_ is R + 1, C1_ is C - 1, C2_ is C + 1,
 % Keep only in-bounds candidates.
-    include([Ri_-Ci_]>>(ra_inb_(Ri_,Ci_,NR,NC)),
+    include({NR,NC}/[Ri_-Ci_]>>(ra_inb_(Ri_,Ci_,NR,NC)),
             [R1_-C, R2_-C, R-C1_, R-C2_],
             Nbrs).
 
@@ -4799,7 +4799,7 @@ pr2_majority_base_(Seq_, P_, Base_) :-
     P1_ is P_ - 1,
     numlist(0, P1_, Positions_),
 % For each residue, collect all values at that position mod P, then take mode.
-    maplist([Pos_,MV_]>>(
+    maplist({Seq_,P_,N1_}/[Pos_,MV_]>>(
         findall(V_, (between(0, N1_, I_),
                      I_ mod P_ =:= Pos_,
                      nth0(I_, Seq_, V_)), Vals_),
@@ -4812,7 +4812,7 @@ pr2_min_support_(Seq_, P_, Base_, MinSupp_) :-
     length(Seq_, N_), N1_ is N_ - 1,
     P1_ is P_ - 1,
     numlist(0, P1_, Positions_),
-    maplist([Pos_,Supp_]>>(
+    maplist({Seq_,P_,Base_,N1_}/[Pos_,Supp_]>>(
         findall(V_, (between(0, N1_, I_),
                      I_ mod P_ =:= Pos_,
                      nth0(I_, Seq_, V_)), Vals_),
@@ -4911,7 +4911,7 @@ arc2_transform(legend_fill, Grid_, Output_) :-
     lf_legend_(Grid_, Bg_, Keys_, Vals_),
 % Build key-value pairs and apply fills for each key color.
     pairs_keys_values(KVPairs_, Keys_, Vals_),
-    foldl([K_-V_, Gin_, Gout_]>>(lf_apply_fill_(Gin_, Bg_, K_, V_, Gout_)),
+    foldl({Bg_}/[K_-V_, Gin_, Gout_]>>(lf_apply_fill_(Gin_, Bg_, K_, V_, Gout_)),
           KVPairs_, Grid_, Output_).
 
 % lf_legend_/4: find the legend block and return Keys and Vals lists.
@@ -5005,8 +5005,8 @@ lf_orient_kv_(Grid_, Bg_, Raw1_, Raw2_, Keys_, Vals_) :-
 % Derive frame colors: non-Bg colors adjacent to any enclosed cell.
     lf_frame_colors_(Grid_, Bg_, AllEnc_, FC_),
 % Count Raw1 and Raw2 elements that are frame colors.
-    include([X_]>>(memberchk(X_, FC_)), Raw1_, FM1_),
-    include([X_]>>(memberchk(X_, FC_)), Raw2_, FM2_),
+    include({FC_}/[X_]>>(memberchk(X_, FC_)), Raw1_, FM1_),
+    include({FC_}/[X_]>>(memberchk(X_, FC_)), Raw2_, FM2_),
     length(FM1_, N1_), length(FM2_, N2_),
 % The list with more matches is the key list; tie goes to Raw1.
     ( N1_ >= N2_ -> Keys_ = Raw1_, Vals_ = Raw2_
@@ -5074,7 +5074,7 @@ lf_enclosed_for_color_(Grid_, Bg_, K_, Cells_) :-
 % Get all enclosed background cells.
     lf_enclosed_all_(Grid_, Bg_, AllEnc_),
 % Retain only cells where every adjacent non-Bg cell has color K.
-    include([R_-C_]>>(lf_unique_frame_color_(Grid_, Bg_, R_, C_, K_)),
+    include({Grid_,Bg_,K_}/[R_-C_]>>(lf_unique_frame_color_(Grid_, Bg_, R_, C_, K_)),
             AllEnc_, Cells_).
 
 % lf_unique_frame_color_/5: true iff all non-Bg 4-neighbors of (R,C) are K.
@@ -5094,9 +5094,9 @@ lf_fill_grid_(Grid_, Cells_, V_, Output_) :-
     length(Grid_, NR_), Grid_ = [Row0_|_], length(Row0_, NC_),
     NR1_ is NR_ - 1, NC1_ is NC_ - 1,
     numlist(0, NR1_, RowIdxs_), numlist(0, NC1_, ColIdxs_),
-    maplist([R_, OutRow_]>>(
+    maplist({Grid_,Cells_,V_,ColIdxs_}/[R_, OutRow_]>>(
         nth0(R_, Grid_, InRow_),
-        maplist([C_, Val_]>>(
+        maplist({Cells_,V_,R_,InRow_}/[C_, Val_]>>(
             ( memberchk(R_-C_, Cells_) -> Val_ = V_
             ; nth0(C_, InRow_, Val_) )
         ), ColIdxs_, OutRow_)
@@ -5109,7 +5109,7 @@ lf_take_(List_, Start_, Len_, Sub_) :-
 
 % lf_extract_col_/3: collect all values at column C from Grid.
 lf_extract_col_(Grid_, C_, Col_) :-
-    maplist([Row_, Val_]>>(nth0(C_, Row_, Val_)), Grid_, Col_).
+    maplist({C_}/[Row_, Val_]>>(nth0(C_, Row_, Val_)), Grid_, Col_).
 
 % ---------------------------------------------------------------------------
 % frame_target rule (task 88e364bc)
@@ -5409,9 +5409,9 @@ arc2_transform(frame_target, Grid_, Output_) :-
     NRow1_ is NRow_ - 1, NCol1_ is NCol_ - 1,
     numlist(0, NRow1_, RowIdxs_), numlist(0, NCol1_, ColIdxs_),
 % Build Output: source cleared first so a stuck 4 (src=dst) is removed.
-    maplist([RI_,OutRow_]>>(
+    maplist({Grid_,Bg_,Moves_,ColIdxs_}/[RI_,OutRow_]>>(
         nth0(RI_, Grid_, InRow_),
-        maplist([CI_,V_]>>(
+        maplist({Bg_,Moves_,RI_,InRow_}/[CI_,V_]>>(
 % Source of a move: clear the vacated (or stuck) 4-dot cell.
             ( memberchk(RI_-CI_-_-_, Moves_) -> V_ = Bg_
 % Destination of a move (not a source): place the arriving 4-dot.
@@ -5519,7 +5519,7 @@ ft_enclosing_color_(Grid_, DirColors_, R_, C_, Color_) :-
         ft_ray_to_wall_(Grid_, DirColors_, R_, C_, DR_, DC_, FC_)
     ), HitColors_),
 % Retain only colors that are known frame colors (filter non-frame hits).
-    include([FC_]>>(member(FC_, DirColors_)), HitColors_, FrameColors_),
+    include({DirColors_}/[FC_]>>(member(FC_, DirColors_)), HitColors_, FrameColors_),
 % Require exactly one unique frame color across all successful ray directions.
     sort(FrameColors_, [Color_]).
 
@@ -5744,22 +5744,22 @@ te_select_escape_(SCells, MCells, TipR, TipC, EscDir) :-
 % Succeed when exactly ONE shape cell is at the extreme row/col in direction Dir.
 te_single_extreme_(SCells, _, _, MinC, _, left, TipR, MinC) :-
 % Filter cells at the leftmost column.
-    include([_-C_]>>(C_ =:= MinC), SCells, Ext),
+    include({MinC}/[_-C_]>>(C_ =:= MinC), SCells, Ext),
 % Exactly one cell must be at that column.
     Ext = [TipR-MinC].
 te_single_extreme_(SCells, _, _, _, MaxC, right, TipR, MaxC) :-
 % Filter cells at the rightmost column.
-    include([_-C_]>>(C_ =:= MaxC), SCells, Ext),
+    include({MaxC}/[_-C_]>>(C_ =:= MaxC), SCells, Ext),
 % Exactly one cell must be at that column.
     Ext = [TipR-MaxC].
 te_single_extreme_(SCells, MinR, _, _, _, up, MinR, TipC) :-
 % Filter cells at the topmost row.
-    include([R_-_]>>(R_ =:= MinR), SCells, Ext),
+    include({MinR}/[R_-_]>>(R_ =:= MinR), SCells, Ext),
 % Exactly one cell must be at that row.
     Ext = [MinR-TipC].
 te_single_extreme_(SCells, _, MaxR, _, _, down, MaxR, TipC) :-
 % Filter cells at the bottommost row.
-    include([R_-_]>>(R_ =:= MaxR), SCells, Ext),
+    include({MaxR}/[R_-_]>>(R_ =:= MaxR), SCells, Ext),
 % Exactly one cell must be at that row.
     Ext = [MaxR-TipC].
 
@@ -5923,8 +5923,8 @@ se_tr_(Grid, GridOut) :-
     se_conv2all_(G1, NR1, NC1, G2),
 % Phase 3: apply fill rule to every cell using original Grid as reference.
     numlist(0, NR1, RowIdxs), numlist(0, NC1, ColIdxs),
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(se_fill_cell_(G2, Grid, NR, NC, ExtDir, R, C, V)),
+    maplist({Grid,NR,NC,ExtDir,G2,ColIdxs}/[R, OutRow]>>(
+        maplist({Grid,NR,NC,R,ExtDir,G2}/[C, V]>>(se_fill_cell_(G2, Grid, NR, NC, ExtDir, R, C, V)),
                 ColIdxs, OutRow)
     ), RowIdxs, GridOut).
 
@@ -6045,7 +6045,7 @@ se_contig_(Grid, R, C, DR, DC, NR, NC, Cells) :-
 % se_cascade_(+Grid, +Stub, +Blocked, +NR, +NC, -Cascade): cells reachable from 2-corner neighbors.
 se_cascade_(Grid, Stub, Blocked, NR, NC, Cascade) :-
 % Find 2-corner cells within the immediate stub.
-    include([Pos]>>(Pos = R-C, se_get_(Grid,R,C,2)), Stub, TwoCorners),
+    include({Grid}/[Pos]>>(Pos = R-C, se_get_(Grid,R,C,2)), Stub, TwoCorners),
 % BFS from each 2-corner's neighbors (not the 2-corner itself, which is in Blocked).
     foldl(se_cas_from_nbrs_(Grid, Blocked, NR, NC), TwoCorners, [], Cascade).
 
@@ -6291,7 +6291,7 @@ arc2_transform(section_tile, Grid, Output) :-
 % Extract the inner bounding box of shape1.
     st_inner_bbox_(Sh1, Inner1),
 % Map: non-zero → C1, zero → C2 inside the bounding box.
-    maplist([R_, MR_]>>(maplist([V_, MV_]>>(V_ =:= 0 -> MV_ = C2 ; MV_ = C1), R_, MR_)),
+    maplist({C1,C2}/[R_, MR_]>>(maplist({C1,C2}/[V_, MV_]>>(V_ =:= 0 -> MV_ = C2 ; MV_ = C1), R_, MR_)),
             Inner1, Mapped),
 % Compute repetition count from shape2 structure.
     st_tile_count_(Sh2, Layout, N),
@@ -6331,13 +6331,13 @@ st_extract_sections_(Grid, vertical, DivRows, Sections) :-
     length(Grid, NR),
     st_ranges_(DivRows, 0, NR, Ranges),
     include([(R0_-R1_)]>>(R0_ < R1_), Ranges, ValidRanges),
-    maplist([R0_-R1_, Sec_]>>(st_slice_rows_(Grid, R0_, R1_, Sec_)),
+    maplist({Grid}/[R0_-R1_, Sec_]>>(st_slice_rows_(Grid, R0_, R1_, Sec_)),
             ValidRanges, Sections).
 st_extract_sections_(Grid, horizontal, DivCols, Sections) :-
     Grid = [Row0_|_], length(Row0_, NC),
     st_ranges_(DivCols, 0, NC, Ranges),
     include([(C0_-C1_)]>>(C0_ < C1_), Ranges, ValidRanges),
-    maplist([C0_-C1_, Sec_]>>(st_slice_cols_(Grid, C0_, C1_, Sec_)),
+    maplist({Grid}/[C0_-C1_, Sec_]>>(st_slice_cols_(Grid, C0_, C1_, Sec_)),
             ValidRanges, Sections).
 
 % st_ranges_(+DivIdxs, +Start, +End, -Ranges):
@@ -6353,11 +6353,11 @@ st_slice_rows_(Grid, R0_, R1_, Slice_) :-
     R0_ < R1_,
     R1m1_ is R1_ - 1,
     numlist(R0_, R1m1_, RowIdxs_),
-    maplist([I_, Row_]>>(nth0(I_, Grid, Row_)), RowIdxs_, Slice_).
+    maplist({Grid}/[I_, Row_]>>(nth0(I_, Grid, Row_)), RowIdxs_, Slice_).
 
 % st_slice_cols_(+Grid, +C0, +C1, -Slice): extract cols C0..C1-1 from each row.
 st_slice_cols_(Grid, C0_, C1_, Slice_) :-
-    maplist([Row_, Sub_]>>(st_sublist_(Row_, C0_, C1_, Sub_)), Grid, Slice_).
+    maplist({C0_,C1_}/[Row_, Sub_]>>(st_sublist_(Row_, C0_, C1_, Sub_)), Grid, Slice_).
 
 % st_sublist_(+List, +Start, +End, -Sub): extract elements Start..End-1.
 st_sublist_(List_, Start_, End_, Sub_) :-
@@ -6408,7 +6408,7 @@ st_inner_bbox_(Section_, Inner_) :-
 % Slice rows and then cols to get bounding box.
     RMax1_ is RMax_ + 1, CMax1_ is CMax_ + 1,
     st_slice_rows_(Section_, RMin_, RMax1_, RowSlice_),
-    maplist([Row_, Sub_]>>(st_sublist_(Row_, CMin_, CMax1_, Sub_)), RowSlice_, Inner_).
+    maplist({CMin_,CMax1_}/[Row_, Sub_]>>(st_sublist_(Row_, CMin_, CMax1_, Sub_)), RowSlice_, Inner_).
 
 % st_tile_count_(+Section, +Layout, -N):
 % N = total non-zero cells in shape2 section divided by 2.
@@ -6447,7 +6447,7 @@ st_tile_horiz_(Mapped_, C2_, N_, Acc_, Output_) :-
     (   Acc_ = [[]|_]
     ->  maplist([ARow_, MRow_, NRow_]>>(append(ARow_, MRow_, NRow_)),
                 Acc_, Mapped_, Acc1_)
-    ;   maplist([ARow_, MRow_, NRow_]>>(append(ARow_, [C2_|MRow_], NRow_)),
+    ;   maplist({C2_}/[ARow_, MRow_, NRow_]>>(append(ARow_, [C2_|MRow_], NRow_)),
                 Acc_, Mapped_, Acc1_)
     ),
     st_tile_horiz_(Mapped_, C2_, N1_, Acc1_, Output_).
@@ -6476,7 +6476,7 @@ arc2_transform(legend_veto, Grid, Out) :-
 % Separate legend components (any cell at row ≤ 3 AND col ≤ 3) from data.
     exclude(arc2_lv_is_leg_comp_, AllComps, DataComps),
 % Erase each data component whose values cover all of S; keep the rest.
-    foldl([Comp, GIn, GOut]>>(
+    foldl({S}/[Comp, GIn, GOut]>>(
         arc2_lv_comp_vals_(Comp, GIn, 7, Vals),
         (   arc2_lv_all_in_(S, Vals)
         ->  arc2_lv_erase_comp_(Comp, GIn, 7, GOut)
@@ -6566,7 +6566,7 @@ arc2_lv_all_in_(S, Vals) :-
 % arc2_lv_erase_comp_(+Comp, +Grid, +BG, -Out): set every cell in Comp to BG.
 arc2_lv_erase_comp_(Comp, Grid, BG, Out) :-
 % Apply arc2_set_cell_ for each cell in the component, threading the grid.
-    foldl([R-C, GIn, GOut]>>(arc2_set_cell_(GIn, R, C, BG, GOut)),
+    foldl({BG}/[R-C, GIn, GOut]>>(arc2_set_cell_(GIn, R, C, BG, GOut)),
           Comp, Grid, Out).
 
 % ===========================================================================
@@ -6632,7 +6632,7 @@ arc2_pe_blank_grid_(NR, NC, Grid) :-
 arc2_pe_apply_rows_(InputGrid, MaxR, MaxC, Blank, Out) :-
 % Thread the blank grid through each row index 0..MaxR.
     numlist(0, MaxR, Rows),
-    foldl([R, GIn, GOut]>>(
+    foldl({InputGrid,MaxC}/[R, GIn, GOut]>>(
         arc2_pe_one_row_(InputGrid, R, MaxC, GIn, GOut)
     ), Rows, Blank, Out).
 
@@ -6641,7 +6641,7 @@ arc2_pe_apply_rows_(InputGrid, MaxR, MaxC, Blank, Out) :-
 arc2_pe_apply_cols_(InputGrid, MaxR, MaxC, Blank, Out) :-
 % Thread the blank grid through each column index 0..MaxC.
     numlist(0, MaxC, Cols),
-    foldl([C, GIn, GOut]>>(
+    foldl({InputGrid,MaxR}/[C, GIn, GOut]>>(
         arc2_pe_one_col_(InputGrid, C, MaxR, GIn, GOut)
     ), Cols, Blank, Out).
 
@@ -6657,10 +6657,10 @@ arc2_pe_one_row_(InputGrid, R, MaxC, GIn, GOut) :-
        % Compute which cells to write in the output row.
        arc2_pe_out_pairs_(Pairs, AC, APos, PatPos, OutPairs),
        % Write each output cell into the grid at row R.
-       foldl([CP-CV, GI, GO]>>(arc2_set_cell_(GI, R, CP, CV, GO)),
+       foldl({R}/[CP-CV, GI, GO]>>(arc2_set_cell_(GI, R, CP, CV, GO)),
              OutPairs, GIn, GOut)
     ; % No anchor pair: preserve all non-BG cells as singletons.
-       foldl([CP-CV, GI, GO]>>(arc2_set_cell_(GI, R, CP, CV, GO)),
+       foldl({R}/[CP-CV, GI, GO]>>(arc2_set_cell_(GI, R, CP, CV, GO)),
              Pairs, GIn, GOut)
     ).
 
@@ -6676,10 +6676,10 @@ arc2_pe_one_col_(InputGrid, C, MaxR, GIn, GOut) :-
        % Compute which cells to write in the output column.
        arc2_pe_out_pairs_(Pairs, AC, APos, PatPos, OutPairs),
        % Write each output cell into the grid at column C.
-       foldl([CP-CV, GI, GO]>>(arc2_set_cell_(GI, CP, C, CV, GO)),
+       foldl({C}/[CP-CV, GI, GO]>>(arc2_set_cell_(GI, CP, C, CV, GO)),
              OutPairs, GIn, GOut)
     ; % No anchor pair: preserve all non-BG cells as singletons.
-       foldl([CP-CV, GI, GO]>>(arc2_set_cell_(GI, CP, C, CV, GO)),
+       foldl({C}/[CP-CV, GI, GO]>>(arc2_set_cell_(GI, CP, C, CV, GO)),
              Pairs, GIn, GOut)
     ).
 
@@ -6791,9 +6791,9 @@ arc2_ss_extract4x4_(Grid, R0, C0, Sub) :-
     % Pre-compute the four column indices.
     C1 is C0+1, C2 is C0+2, C3 is C0+3,
     % For each of the four rows, extract the four column values.
-    maplist([R, SRow]>>(
+    maplist({Grid,C0,C1,C2,C3}/[R, SRow]>>(
         nth0(R, Grid, GRow),
-        maplist([C,V]>>(nth0(C, GRow, V)), [C0,C1,C2,C3], SRow)
+        maplist({GRow}/[C,V]>>(nth0(C, GRow, V)), [C0,C1,C2,C3], SRow)
     ), [R0,R1,R2,R3], Sub).
 
 % A shape is hollow if any cell in its 4x4 subgrid equals zero.
@@ -6863,7 +6863,7 @@ arc2_be_divider_(Grid, D) :-
     % Try columns from left to right; cut on first match.
     between(1, W1, D),
     % Collect the value at column D across all rows.
-    maplist([Row, C]>>(nth0(D, Row, C)), Grid, ColVals),
+    maplist({D}/[Row, C]>>(nth0(D, Row, C)), Grid, ColVals),
     % Keep only non-BG values.
     include(\=(0), ColVals, NonBG),
     % Require at least 3 rows have non-BG here.
@@ -6899,7 +6899,7 @@ arc2_be_row_(D, InRow, OutRow) :-
        ;  RW1 is RW - 1,
           numlist(0, RW1, RIxs),
           length(PeriodCells, PLen),
-          maplist([I, C]>>(J is I mod PLen, nth0(J, PeriodCells, C)),
+          maplist({PeriodCells,PLen}/[I, C]>>(J is I mod PLen, nth0(J, PeriodCells, C)),
                   RIxs, RFill)
        ),
        % Reconstruct row: original bar + divider + new right fill.
@@ -7162,8 +7162,8 @@ arc2_sd_scan_step_(Grid, BG, Diag, R, C, FDR, FDC, NRows, NCols, Acc, Gap) :-
 arc2_sd_build_(Grid, BG, LV, Diag, Fills, NRows, NCols, Out) :-
     NR1 is NRows-1, NC1 is NCols-1,
     numlist(0, NR1, RIdxs), numlist(0, NC1, CIdxs),
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Grid,BG,LV,Diag,Fills,CIdxs}/[R, OutRow]>>(
+        maplist({Grid,BG,LV,Diag,Fills,R}/[C, V]>>(
             ( memberchk(R-C, Diag)  -> V = BG
             ; memberchk(R-C, Fills) -> V = LV
             ; arc2_cell_(Grid, R, C, V)
@@ -7535,7 +7535,7 @@ arc2_so_slide_(DC, _NRows, _NCols, Comp, G0, G1) :-
     % Clear original positions.
     foldl([R-C, GI, GO]>>(arc2_set_cell_(GI, R, C, 6, GO)), Comp, G0, G2),
     % Place shifted positions.
-    foldl([R-C, GI, GO]>>(
+    foldl({Shift}/[R-C, GI, GO]>>(
         C2 is C + Shift,
         arc2_set_cell_(GI, R, C2, 0, GO)
     ), Comp, G2, G1).
@@ -7548,7 +7548,7 @@ arc2_so_fill_open_(Grid, NRows, NCols, DC, Out) :-
     DC2 is DC - 2,
     NRowsM is NRows - 1,
     numlist(0, NRowsM, RList0),
-    foldl([R, GI, GO]>>(
+    foldl({NCols,DC,DC1,DC2}/[R, GI, GO]>>(
         arc2_cell_(GI, R, DC1, VRight),
         arc2_cell_(GI, R, DC2, VGap),
         ( VRight =:= 0, VGap =\= 0,
@@ -7557,7 +7557,7 @@ arc2_so_fill_open_(Grid, NRows, NCols, DC, Out) :-
           Lefts \= [] ->
             DC1s is DC + 1, NCols1 is NCols - 1,
             numlist(DC1s, NCols1, FillCols),
-            foldl([FC, GII, GOO]>>(arc2_set_cell_(GII, R, FC, 2, GOO)),
+            foldl({R}/[FC, GII, GOO]>>(arc2_set_cell_(GII, R, FC, 2, GOO)),
                   FillCols, GI, GO)
         ;
             GO = GI
@@ -7732,7 +7732,7 @@ arc2_fa_bfs_([H|Q], Visited, Unvisited, Comp, Remaining) :-
 % Block = block(CenterRow, CenterCol, CenterColor, ArmColor, Cells).
 arc2_fa_block_(Grid, Cells, block(CR, CC, CV, AV, Cells)) :-
     % Collect the color value of each cell in the component.
-    maplist([R-C, V]>>(nth0(R, Grid, Row), nth0(C, Row, V)), Cells, Vals),
+    maplist({Grid}/[R-C, V]>>(nth0(R, Grid, Row), nth0(C, Row, V)), Cells, Vals),
     % Compute the distinct color set.
     list_to_set(Vals, Colors),
     (   Colors = [C1, C2]
@@ -7752,7 +7752,7 @@ arc2_fa_block_(Grid, Cells, block(CR, CC, CV, AV, Cells)) :-
 arc2_fa_max_deg_([R-C], R-C) :- !.
 arc2_fa_max_deg_(Cells, Best) :-
     % For each cell, count its in-component 4-neighbours.
-    maplist([Cell, Deg-Cell]>>(
+    maplist({Cells}/[Cell, Deg-Cell]>>(
         findall(N, (arc2_fa_adj_(Cell, N), member(N, Cells)), Ns),
         length(Ns, Deg)
     ), Cells, DegCells),
@@ -7996,9 +7996,9 @@ arc2_sb_adj4_(R-C, R-NC) :- NC is C+1.
 % Shape = shape(AllCells, ExitDir, CrossPositions, ExitAxisPos).
 arc2_sb_classify_(Grid, BG, Cells, shape(Cells, ExitDir, Cross, ExitAP)) :-
     % Separate the 1-valued body cells.
-    include([R-C]>>(nth0(R,Grid,Row), nth0(C,Row,V), V=:=1), Cells, Cells1),
+    include({Grid}/[R-C]>>(nth0(R,Grid,Row), nth0(C,Row,V), V=:=1), Cells, Cells1),
     % Separate the 3-valued exit-marker cells.
-    include([R-C]>>(nth0(R,Grid,Row), nth0(C,Row,V), V=:=3), Cells, Cells3),
+    include({Grid}/[R-C]>>(nth0(R,Grid,Row), nth0(C,Row,V), V=:=3), Cells, Cells3),
     % Both body and markers must be present.
     Cells1 \= [], Cells3 \= [],
     % Determine exit direction: the open side adjacent to all 3-markers.
@@ -8382,7 +8382,7 @@ arc2_stamp_nonbg_(Grid, BG, Cells) :-
 % Identify kernel component (>1 distinct value) and collect pattern cells.
 arc2_stamp_kern_(Comps, Grid, KR1, KC1, KR, KC, PatCells) :-
 % Separate the one kernel component from all pattern components.
-    partition([Comp]>>(arc2_stamp_multi_val_(Comp, Grid)), Comps, [KernComp], Pats),
+    partition({Grid}/[Comp]>>(arc2_stamp_multi_val_(Comp, Grid)), Comps, [KernComp], Pats),
 % Compute kernel bounding box.
     arc2_stamp_bbox_(KernComp, KR1, KC1, KR2, KC2),
 % Compute kernel height and width.
@@ -8415,9 +8415,9 @@ arc2_stamp_subgrid_(Grid, R1, C1, KR, KC, SubGrid) :-
 % Build column-offset list 0..KC-1.
     KCm is KC - 1, numlist(0, KCm, DCs),
 % For each row offset fetch the corresponding kernel row.
-    maplist([DR, KRow]>>(
+    maplist({Grid,R1,C1,DCs}/[DR, KRow]>>(
         R is R1 + DR, nth0(R, Grid, FullRow),
-        maplist([DC, V]>>(C is C1 + DC, nth0(C, FullRow, V)), DCs, KRow)
+        maplist({C1,FullRow}/[DC, V]>>(C is C1 + DC, nth0(C, FullRow, V)), DCs, KRow)
     ), DRs, SubGrid).
 
 % arc2_stamp_out_(+PatCells, +PR1, +PC1, +PNR, +PNC, +BG, +Kern, +KR, +KC, -Out):
@@ -8427,7 +8427,7 @@ arc2_stamp_out_(PatCells, PR1, PC1, PNR, PNC, BG, Kern, KR, KC, Out) :-
     OutNR is PNR * KR, OutNRm is OutNR - 1,
 % Build each output row from its flat row index.
     numlist(0, OutNRm, RowIdxs),
-    maplist([ROut, Row]>>(
+    maplist({PatCells,PR1,PC1,PNC,BG,Kern,KR,KC}/[ROut, Row]>>(
         TR is ROut // KR, DR is ROut mod KR,
         arc2_stamp_row_(TR, DR, PatCells, PR1, PC1, PNC, KC, BG, Kern, Row)
     ), RowIdxs, Out).
@@ -8442,10 +8442,10 @@ arc2_stamp_row_(TR, DR, PatCells, PR1, PC1, PNC, KC, BG, Kern, Row) :-
 % Kernel column offset indices 0..KC-1.
     KCm is KC - 1, numlist(0, KCm, DCs),
 % For each tile column produce a kernel segment or a BG segment.
-    maplist([TC, Seg]>>(
+    maplist({TR,PatCells,PR1,PC1,KC,BG,KernRow,DCs}/[TC, Seg]>>(
         R is PR1 + TR, C is PC1 + TC,
         ( memberchk(R-C, PatCells) ->
-            maplist([DC, V]>>(nth0(DC, KernRow, V)), DCs, Seg)
+            maplist({KernRow}/[DC, V]>>(nth0(DC, KernRow, V)), DCs, Seg)
         ;   length(Seg, KC), maplist(=(BG), Seg)
         )
     ), TCs, Segs),
@@ -8609,8 +8609,8 @@ arc2_rf_make_interior_(H, W, N7, Order, Interior) :-
     H1 is H - 1, W1 is W - 1,
     numlist(0, H1, RowIdxs), numlist(0, W1, ColIdxs),
 % Build each row, assigning 7 or 5 to each cell.
-    maplist([Ri, Row]>>(
-        maplist([Ci, V]>>(
+    maplist({SevenCells,ColIdxs}/[Ri, Row]>>(
+        maplist({SevenCells,Ri}/[Ci, V]>>(
             ( memberchk(Ri-Ci, SevenCells) -> V = 7 ; V = 5 )
         ), ColIdxs, Row)
     ), RowIdxs, Interior).
@@ -8729,8 +8729,8 @@ arc2_transform(rail_fill, Grid, Out) :-
 % Build the output grid: BG everywhere unless overridden by a plan.
     NR1 is NR - 1, NC1 is NC - 1,
     numlist(0, NR1, RowIdxs), numlist(0, NC1, ColIdxs),
-    maplist([R, Row]>>(
-        maplist([C, V]>>(
+    maplist({BG,Plans,ColIdxs}/[R, Row]>>(
+        maplist({BG,R,Plans}/[C, V]>>(
             arc2_rf_cell_val_(R, C, BG, Plans, V)
         ), ColIdxs, Row)
     ), RowIdxs, Out).
@@ -8849,7 +8849,7 @@ arc2_bxf_cell_val_(_, _, OrigV, _, _, _, _, OrigV).
 arc2_bxf_build_row_(Grid, R, NC, BG, LegCells, LegMap, InfosAsc, Row) :-
 % Iterate over all column indices in this row.
     NC1p is NC - 1, numlist(0, NC1p, ColIs),
-    maplist([C, V]>>(
+    maplist({Grid,R,BG,LegCells,LegMap,InfosAsc}/[C, V]>>(
         nth0(R, Grid, GRow), nth0(C, GRow, OrigV),
         arc2_bxf_cell_val_(R, C, OrigV, BG, LegCells, LegMap, InfosAsc, V)
     ), ColIs, Row).
@@ -8888,7 +8888,7 @@ arc2_transform(bbox_fill, Grid, Out) :-
     keysort(Pairs, SortedAsc), pairs_values(SortedAsc, InfosAsc),
 % Build output grid row by row.
     numlist(0, NR1, RowIs),
-    maplist([R, Row]>>(
+    maplist({Grid,NC,BG,LegMap,LegCells,InfosAsc}/[R, Row]>>(
         arc2_bxf_build_row_(Grid, R, NC, BG, LegCells, LegMap, InfosAsc, Row)
     ), RowIs, Out).
 
@@ -9303,9 +9303,9 @@ arc2_transform(slide_void, Grid, Out) :-
     findall(R-C, (between(NR3, NR4, R), between(NC3, NC4, C)), NewCells),
 % Build output grid: old void cells become 1, new cells become 0, rest unchanged.
     numlist(0, NR1, RowIs),
-    maplist([R, Row]>>(
+    maplist({Grid,NC1,VoidCells,NewCells}/[R, Row]>>(
         numlist(0, NC1, ColIs),
-        maplist([C, V]>>(
+        maplist({Grid,R,VoidCells,NewCells}/[C, V]>>(
             nth0(R, Grid, GRow), nth0(C, GRow, Orig),
             arc2_svo_cell_out_(VoidCells, NewCells, R, C, Orig, V)
         ), ColIs, Row)
@@ -9579,8 +9579,8 @@ arc2_transform(room_outline, Grid, Out) :-
     arc2_ro_bdry_walls_(WallKeep, NR1, NC1, BdryWalls),
 % Build output grid by classifying each cell against the rules above.
     numlist(0, NR1, RowIs), numlist(0, NC1, ColIs),
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Grid,NR1,NC1,SR,SC,Vis,WallKeep,BdryWalls,ColIs}/[R, OutRow]>>(
+        maplist({Grid,NR1,NC1,SR,SC,Vis,WallKeep,BdryWalls,R}/[C, V]>>(
             arc2_ro_cell_out_(Grid, NR1, NC1, SR, SC, Vis, WallKeep, BdryWalls, R, C, V)
         ), ColIs, OutRow)
     ), RowIs, Out).
@@ -9599,7 +9599,7 @@ arc2_ro_bfs_([], Vis, _, _, _, Vis) :- !.
 % Expand 4-neighbours of (R,C) that are unvisited in-bounds 8-cells; recurse.
 arc2_ro_bfs_([R-C|Q], Vis, Grid, NR1, NC1, Final) :-
     R0 is R-1, R1 is R+1, C0 is C-1, C1 is C+1,
-    include([NR-NC]>>(
+    include({Vis,Grid,NR1,NC1}/[NR-NC]>>(
         NR >= 0, NR =< NR1, NC >= 0, NC =< NC1,
         \+ memberchk(NR-NC, Vis),
         nth0(NR, Grid, Row), nth0(NC, Row, 8)
@@ -9618,7 +9618,7 @@ arc2_ro_keep_walls_(Grid, NR1, NC1, Vis, WallKeep) :-
 % Partition wall cells into 4-connected components.
     arc2_ro_wall_comps_(WallCells, NR1, NC1, Comps),
 % Retain only components where some cell is 4-adjacent to an accessible cell.
-    include([Comp]>>(
+    include({NR1,NC1,Vis}/[Comp]>>(
         once((member(R-C, Comp), arc2_ro_adj4_vis_(R, C, NR1, NC1, Vis)))
     ), Comps, GoodComps),
 % Flatten retained components into a single keep-list.
@@ -9630,7 +9630,7 @@ arc2_ro_bdry_walls_(WallKeep, NR1, NC1, BdryWalls) :-
 % Partition WallKeep cells into 4-connected components.
     arc2_ro_wall_comps_(WallKeep, NR1, NC1, Comps),
 % Keep only components that contain at least one grid-boundary cell.
-    include([Comp]>>(
+    include({NR1,NC1}/[Comp]>>(
         once((member(R-C, Comp), (R =:= 0 ; R =:= NR1 ; C =:= 0 ; C =:= NC1)))
     ), Comps, BdryComps),
 % Flatten to get all boundary-connected wall cells.
@@ -9650,7 +9650,7 @@ arc2_ro_wbfs_([], Comp, Rem, _, _, Comp, Rem) :- !.
 % Expand 4-neighbours present in Avail; remove them from Avail to avoid revisit.
 arc2_ro_wbfs_([R-C|Q], Comp, Avail, NR1, NC1, FComp, FRem) :-
     R0 is R-1, R1 is R+1, C0 is C-1, C1 is C+1,
-    include([NR-NC]>>(
+    include({Avail,NR1,NC1}/[NR-NC]>>(
         NR >= 0, NR =< NR1, NC >= 0, NC =< NC1,
         memberchk(NR-NC, Avail)
     ), [R0-C, R1-C, R-C0, R-C1], New),
@@ -9762,10 +9762,10 @@ arc2_gt_gv_(Grid, R, C, V) :-
 arc2_gt_build_(Block, HEdge, VEdge, Corner, Out) :-
     % iterate over all 16 row indices
     numlist(0, 15, Rs),
-    maplist([R, Row]>>(
+    maplist({Block,HEdge,VEdge,Corner}/[R, Row]>>(
         % iterate over all 16 column indices
         numlist(0, 15, Cs),
-        maplist([C, V]>>arc2_gt_cell_(R, C, Block, HEdge, VEdge, Corner, V),
+        maplist({Block,HEdge,VEdge,Corner,R}/[C, V]>>arc2_gt_cell_(R, C, Block, HEdge, VEdge, Corner, V),
                 Cs, Row)
     ), Rs, Out).
 
@@ -9866,8 +9866,8 @@ arc2_bxa_build_(Grid, Absorbed, Slots, Out) :-
     % enumerate all column indices
     nth0(0,Grid,Row0g), length(Row0g,NC), NC1 is NC-1, numlist(0,NC1,Cs),
     % build output row by row, cell by cell
-    maplist([R,OutRow]>>(
-        maplist([C,V]>>(
+    maplist({Grid,Absorbed,Slots,Cs}/[R,OutRow]>>(
+        maplist({Grid,Absorbed,Slots,R}/[C,V]>>(
             nth0(R,Grid,GRow), nth0(C,GRow,OV),
             % box slot → 9; absorbed position → 7 (BG); else keep original
             ( member(R-C,Slots)    -> V = 9
@@ -9925,7 +9925,7 @@ arc2_ss_hd_(Grid, R) :-
 % arc2_ss_vd_: succeed if column C of Grid is entirely 6s.
 arc2_ss_vd_(Grid, C) :-
     % for each row, fetch col C and check = 6
-    maplist([Row]>>(nth0(C, Row, V), V =:= 6), Grid).
+    maplist({C}/[Row]>>(nth0(C, Row, V), V =:= 6), Grid).
 
 % arc2_ss_segs_: build Start-End pairs from divider positions.
 arc2_ss_segs_(N, Divs, Segs) :-
@@ -9963,9 +9963,9 @@ arc2_ss_subgrid_(Grid, R0, R1, C0, C1, Sub) :-
     % enumerate target row and col indices
     numlist(R0, R1, Rs), numlist(C0, C1, Cs),
     % for each row index, extract the relevant columns
-    maplist([R, Row]>>(
+    maplist({Grid,Cs}/[R, Row]>>(
         nth0(R, Grid, GRow),
-        maplist([C, V]>>(nth0(C, GRow, V)), Cs, Row)
+        maplist({GRow}/[C, V]>>(nth0(C, GRow, V)), Cs, Row)
     ), Rs, Sub).
 
 % arc2_ss_ncount_: count cells that are neither BG (7) nor divider (6).
@@ -10036,8 +10036,8 @@ arc2_ss_build_(Ordered, h, Out) :-
     % determine number of rows from first section
     nth0(0, Grids, FG), length(FG, NR), NR1 is NR-1, numlist(0, NR1, RI),
     % for each row index, extract that row from each grid and join with 6-dividers
-    maplist([R, OutRow]>>(
-        maplist([G, SR]>>(nth0(R, G, SR)), Grids, SRs),
+    maplist({Grids}/[R, OutRow]>>(
+        maplist({R}/[G, SR]>>(nth0(R, G, SR)), Grids, SRs),
         arc2_ss_hstack_(SRs, OutRow)
     ), RI, Out).
 
@@ -10090,7 +10090,7 @@ arc2_fst_bdr_bg_(Row, From, To, BG, BdrBG) :-
     % Generate column indices for the room area.
     numlist(From, To, Cs),
     % Extract values at each column.
-    maplist([C, V]>>(nth0(C, Row, V)), Cs, Vals),
+    maplist({Row}/[C, V]>>(nth0(C, Row, V)), Cs, Vals),
     % Drop task-BG cells before computing mode.
     exclude(=(BG), Vals, Vals1),
     % Sort to group equal values into runs.
@@ -10162,11 +10162,11 @@ arc2_fst_lshapes_(Grid, NR, BG, LShapes) :-
     % Generate row indices.
     NR1 is NR - 1, numlist(0, NR1, Rs),
     % Fold over all rows scanning cols 0-3.
-    foldl([R, Ac, Ac2]>>(
+    foldl({Grid,BG}/[R, Ac, Ac2]>>(
         % Fetch row R from the grid.
         nth0(R, Grid, Row),
         % Fold over left-side columns 0-3.
-        foldl([C, Ai, Ao]>>(
+        foldl({BG,R,Row}/[C, Ai, Ao]>>(
             % Fetch cell value.
             nth0(C, Row, V),
             % Accumulate non-BG cells keyed by color; store as R-C pair.
@@ -10205,22 +10205,22 @@ arc2_fst_apply_(Grid, NR, NC, SortedS, LShapes, BG, Out) :-
     % Remove duplicate color entries.
     list_to_set(PlacedColors, PlacedSet),
     % Erase each placed color's left-side cells from the grid.
-    foldl([Color, G0, G1]>>(
+    foldl({LShapes,BG}/[Color, G0, G1]>>(
         % Find the cell list for this color.
         member((Color, Cells), LShapes),
         % Set each left-side cell to BG.
-        foldl([R-C, Gi, Go]>>(arc2_set_cell_(Gi, R, C, BG, Go)), Cells, G0, G1)
+        foldl({BG}/[R-C, Gi, Go]>>(arc2_set_cell_(Gi, R, C, BG, Go)), Cells, G0, G1)
     ), PlacedSet, Grid, G1),
     % Apply each stamp in size-descending order (smaller stamps overwrite).
-    foldl([_N-stamp(Color, Cells, SumR, SumC, N, Pls), Gi, Go]>>(
+    foldl({NR,NC}/[_N-stamp(Color, Cells, SumR, SumC, N, Pls), Gi, Go]>>(
         % Process each (NewRow, NewCol) placement center.
-        foldl([NewR-NewK, Gii, Goo]>>(
+        foldl({NR,NC,Color,Cells,SumR,SumC,N}/[NewR-NewK, Gii, Goo]>>(
             % Compute integer row offset: round((NewR - SumR/N)).
             DR is round(float(NewR * N - SumR) / float(N)),
             % Compute integer col offset: round((NewK - SumC/N)).
             DC is round(float(NewK * N - SumC) / float(N)),
             % Place each shape cell at its shifted position.
-            foldl([R-C, Gj, Gk]>>(
+            foldl({NR,NC,Color,DR,DC}/[R-C, Gj, Gk]>>(
                 % Compute the target row and column.
                 Nr is R + DR, Nc is C + DC,
                 % Stamp only if target is within grid bounds.
@@ -10333,7 +10333,7 @@ arc2_transform(hole_color, Grid_, Out_) :-
 % Apply recoloring: replace each grey component's cells with its target color.
     foldl([GCC_-GCV_, G0_, G1_]>>(
 % Thread the grid through every cell of the component.
-        foldl([R_-C_, Gi_, Go_]>>(arc2_set_cell_(Gi_, R_, C_, GCV_, Go_)),
+        foldl({GCV_}/[R_-C_, Gi_, Go_]>>(arc2_set_cell_(Gi_, R_, C_, GCV_, Go_)),
 % Fold over the component cells starting from the incoming grid.
               GCC_, G0_, G1_)
 % Fold over all colorings starting from the original grid.
@@ -12125,7 +12125,7 @@ arc2_jf_valid_placements_(Norm, Holes, TR, TC, Placements) :-
 % arc2_jf_augment_(+Pieces, +Holes, +TR, +TC, -PiecesWP)
 % Build N-Norm-Placements triples where N = length(Placements) for msort key.
 arc2_jf_augment_(Pieces, Holes, TR, TC, PiecesWP) :-
-    maplist([Piece, N-Norm-Placements]>>(
+    maplist({Holes,TR,TC}/[Piece, N-Norm-Placements]>>(
 % Normalize piece to (0,0) origin.
         arc2_jf_normalize_(Piece, Norm),
 % Find all valid placements for this normalized shape.
@@ -12143,7 +12143,7 @@ arc2_jf_cover_([_N-Norm-Placements|Rest], RemHoles, Map0, Map) :-
 % Compute absolute cell positions for this placement.
     arc2_jf_place_(Norm, R0, C0, Cells),
 % All cells must still be available in the remaining hole set.
-    maplist([R-C-_]>>(memberchk(R-C, RemHoles)), Cells),
+    maplist({RemHoles}/[R-C-_]>>(memberchk(R-C, RemHoles)), Cells),
 % Remove placed cells from the remaining hole set.
     maplist([R-C-_, R-C]>>(true), Cells, Placed),
     subtract(RemHoles, Placed, NewRem),
@@ -12156,7 +12156,7 @@ arc2_jf_cover_([_N-Norm-Placements|Rest], RemHoles, Map0, Map) :-
 % arc2_jf_place_(+Norm, +R0, +C0, -Cells)
 % Translate normalized piece offsets to absolute (R,C,Color) triples.
 arc2_jf_place_(Norm, R0, C0, Cells) :-
-    maplist([DR-DC-V, R-C-V]>>(R is R0+DR, C is C0+DC), Norm, Cells).
+    maplist({R0,C0}/[DR-DC-V, R-C-V]>>(R is R0+DR, C is C0+DC), Norm, Cells).
 
 % arc2_jf_apply_(+Tmpl, +ColorMap, -Out)
 % Rewrite every hole cell in Tmpl with its assigned color from ColorMap.
@@ -12164,9 +12164,9 @@ arc2_jf_apply_(Tmpl, ColorMap, Out) :-
 % Enumerate row indices.
     length(Tmpl, NR), NR1 is NR - 1, numlist(0, NR1, RowIs),
 % For each row, rewrite cells using ColorMap.
-    maplist([Row, OutRow, R]>>(
+    maplist({ColorMap}/[Row, OutRow, R]>>(
         length(Row, NC), NC1 is NC - 1, numlist(0, NC1, ColIs),
-        maplist([V, OutV, C]>>(
+        maplist({ColorMap,R}/[V, OutV, C]>>(
 % If ColorMap has an entry for (R,C), use it; otherwise keep original value.
             (memberchk((R-C)-OutV, ColorMap) -> true ; OutV = V)
         ), Row, OutRow, ColIs)
@@ -13141,10 +13141,10 @@ arc2_transform(stamp_grid, Grid, Out) :-
     ),
 % Build output grid: one row per row index, one cell per column index.
     numlist(0, NRows1, RowIs),
-    maplist([R, OutRow]>>(
+    maplist({BG,NCols1,Mkrs}/[R, OutRow]>>(
 % For each output row, map each column to its stamp color or BG.
         numlist(0, NCols1, ColIs),
-        maplist([C, Cell]>>(arc2_sg_cell_(R,C,BG,Mkrs,Cell)), ColIs, OutRow)
+        maplist({BG,Mkrs,R}/[C, Cell]>>(arc2_sg_cell_(R,C,BG,Mkrs,Cell)), ColIs, OutRow)
     ), RowIs, Out).
 
 % ---------------------------------------------------------------------------
@@ -13245,10 +13245,10 @@ arc2_ls_band_stretches_(Interior, BandCols, Stretches) :-
 % Group consecutive active rows into stretches.
     arc2_ls_consec_groups_(ActiveRows, RowGroups),
 % Extract each stretch as a sub-grid restricted to BandCols.
-    maplist([RG, SubGrid]>>(
-        maplist([R, RV]>>(
+    maplist({Interior,BandCols}/[RG, SubGrid]>>(
+        maplist({Interior,BandCols}/[R, RV]>>(
             nth0(R, Interior, Row),
-            maplist([C,V]>>(nth0(C,Row,V)), BandCols, RV)
+            maplist({Row}/[C,V]>>(nth0(C,Row,V)), BandCols, RV)
         ), RG, SubGrid)
     ), RowGroups, Stretches).
 
@@ -13258,10 +13258,10 @@ arc2_ls_rotate_ccw_(Grid, Rotated) :-
 % Determine number of columns from the first row.
     Grid = [FR|_], length(FR, C), C1 is C-1, numlist(0, C1, ColIs),
 % Each output row i is drawn from original column C-1-i.
-    maplist([I, RotRow]>>(
+    maplist({Grid,C}/[I, RotRow]>>(
         RevI is C-1-I,
 % Collect cell at col RevI across all original rows in order.
-        maplist([GRow, V]>>(nth0(RevI, GRow, V)), Grid, RotRow)
+        maplist({RevI}/[GRow, V]>>(nth0(RevI, GRow, V)), Grid, RotRow)
     ), ColIs, Rotated).
 
 % arc2_ls_row_active_/2: true when any cell in row R of Interior is non-8.
@@ -13290,17 +13290,17 @@ arc2_ls_band_col_stretches_(Interior, RowBand, Stretches) :-
 % Group consecutive active cols into column stretches.
     arc2_ls_consec_groups_(ActiveCols, ColGroups),
 % Extract each col-stretch sub-grid from the row band.
-    maplist([CG, SubGrid]>>(
-        maplist([R, RV]>>(
+    maplist({Interior,RowBand}/[CG, SubGrid]>>(
+        maplist({Interior,CG}/[R, RV]>>(
             nth0(R, Interior, Row),
-            maplist([C,V]>>(nth0(C,Row,V)), CG, RV)
+            maplist({Row}/[C,V]>>(nth0(C,Row,V)), CG, RV)
         ), RowBand, SubGrid)
     ), ColGroups, Stretches).
 
 % arc2_ls_center_block_/3: pad each block row with 8s to reach MaxW columns.
 arc2_ls_center_block_(MaxW, Block, Centered) :-
 % Center each row symmetrically; any remainder goes on the right.
-    maplist([BRow, CRow]>>(
+    maplist({MaxW}/[BRow, CRow]>>(
         length(BRow, W), Pad is (MaxW-W)//2, Pad2 is MaxW-W-Pad,
 % Build left padding.
         length(Left, Pad), maplist(=(8), Left),
@@ -13321,7 +13321,7 @@ arc2_transform(layout_stack, Grid, Out) :-
 % Col-major: read column bands in secondary order; rotate each block 90 CCW.
         arc2_ls_col_bands_(Interior, Bands),
         ( SecReverse = true -> reverse(Bands, OrdBands) ; OrdBands = Bands ),
-        maplist([Band, BBlks]>>(
+        maplist({PrimReverse,Interior}/[Band, BBlks]>>(
             arc2_ls_band_stretches_(Interior, Band, Stretches),
             ( PrimReverse = true -> reverse(Stretches, OS) ; OS = Stretches ),
             maplist(arc2_ls_rotate_ccw_, OS, BBlks)
@@ -13332,7 +13332,7 @@ arc2_transform(layout_stack, Grid, Out) :-
 % Row-major: read row bands in primary order; extract col stretches; no rotation.
         arc2_ls_row_bands_(Interior, RowBands),
         ( PrimReverse = true -> reverse(RowBands, OrdRBs) ; OrdRBs = RowBands ),
-        maplist([RBand, RBBlks]>>(
+        maplist({SecReverse,Interior}/[RBand, RBBlks]>>(
             arc2_ls_band_col_stretches_(Interior, RBand, Stretches),
             ( SecReverse = true -> reverse(Stretches, OS) ; OS = Stretches ),
             RBBlks = OS
@@ -13400,7 +13400,7 @@ arc2_fa_piece_comps_(Grid, Bg, FrameColors, PieceComps) :-
 % All non-BG 4-connected components.
     arc2_jf_pieces_(Grid, Bg, AllComps),
 % Keep only components that contain no frame color.
-    include([Comp]>>(\+ (member(_-_-V, Comp), member(V, FrameColors))),
+    include({FrameColors}/[Comp]>>(\+ (member(_-_-V, Comp), member(V, FrameColors))),
             AllComps, PieceComps).
 
 % arc2_fa_placements_(+Norm, +Holes, +R1, +C1, +TR, +TC, -Placements)
@@ -13430,7 +13430,7 @@ arc2_fa_cover_([_-Norm-Placements|Rest], RemHoles, Map0, Map) :-
 % Compute absolute cell positions for this offset.
     arc2_jf_place_(Norm, R0, C0, Cells),
 % All cells must be in the current remaining hole set.
-    maplist([R-C-_]>>(memberchk(R-C, RemHoles)), Cells),
+    maplist({RemHoles}/[R-C-_]>>(memberchk(R-C, RemHoles)), Cells),
 % Convert R-C-V triples to R-C pairs for subtraction.
     maplist([R-C-_, R-C]>>(true), Cells, Placed),
     subtract(RemHoles, Placed, NewRem),
@@ -13445,10 +13445,10 @@ arc2_fa_cover_([_-Norm-Placements|Rest], RemHoles, Map0, Map) :-
 arc2_fa_build_(Grid, R1, R2, C1, C2, ColorMap, Out) :-
 % Enumerate absolute row indices in the bbox.
     numlist(R1, R2, RowIs),
-    maplist([RI, OutRow]>>(
+    maplist({Grid,C1,C2,ColorMap}/[RI, OutRow]>>(
 % Enumerate absolute column indices in the bbox.
         numlist(C1, C2, ColIs),
-        maplist([CI, OutV]>>(
+        maplist({Grid,ColorMap,RI}/[CI, OutV]>>(
             nth0(RI, Grid, Row), nth0(CI, Row, V),
 % Use ColorMap entry if present; otherwise keep the original frame color.
             (memberchk((RI-CI)-OutV, ColorMap) -> true ; OutV = V)
@@ -13471,7 +13471,7 @@ arc2_transform(frame_assemble, Grid, Out) :-
 % Find all non-frame non-BG 4-connected piece components.
     arc2_fa_piece_comps_(Grid, Bg, FrameColors, PieceComps),
 % Normalize each piece and compute valid placements over the full hole set.
-    maplist([Piece, N-Norm-Placements]>>(
+    maplist({R1,C1,TR,TC,Holes}/[Piece, N-Norm-Placements]>>(
         arc2_jf_normalize_(Piece, Norm),
         arc2_fa_placements_(Norm, Holes, R1, C1, TR, TC, Placements),
         length(Placements, N)
@@ -13504,13 +13504,13 @@ arc2_qt_subgrid_(Grid, R0, R1, C0, C1, Sub) :-
 % Build a list of row indices to extract.
     numlist(R0, R1, RowIs),
 % For each row index, extract the requested column slice.
-    maplist([RI, Row]>>(
+    maplist({Grid,C0,C1}/[RI, Row]>>(
 % Get the full row from Grid.
         nth0(RI, Grid, FullRow),
 % Build column indices for the slice.
         numlist(C0, C1, ColIs),
 % Extract each column value.
-        maplist([CI, V]>>(nth0(CI, FullRow, V)), ColIs, Row)
+        maplist({FullRow}/[CI, V]>>(nth0(CI, FullRow, V)), ColIs, Row)
     ), RowIs, Sub).
 
 % arc2_qt_count_nz_(+Grid, +R0, +R1, +C0, +C1, -Count)
@@ -13587,8 +13587,8 @@ arc2_transform(quadrant_tile, Grid, Out) :-
     numlist(0, TLLast, RowIs),
     numlist(0, TRLast, ColIs),
 % Build each output row by computing each cell value.
-    maplist([RI, OutRow]>>(
-        maplist([CI, V]>>(
+    maplist({BL,BR,BLh,BLw,BRh,BRw,ColIs}/[RI, OutRow]>>(
+        maplist({BL,BR,BLh,BLw,BRh,BRw,RI}/[CI, V]>>(
             arc2_qt_cell_(BR, BL, BRh, BRw, BLh, BLw, RI, CI, V)
         ), ColIs, OutRow)
     ), RowIs, Out).
@@ -13673,9 +13673,9 @@ arc2_transform(plus_mark, Grid, Out) :-
 % Column index list 0..W-1.
     numlist(0, W1, ColIs),
 % Construct each output row.
-    maplist([RI, OutRow]>>(
+    maplist({Grid,PlusCells,ColIs}/[RI, OutRow]>>(
 % Construct each output cell.
-        maplist([CI, V]>>(
+        maplist({Grid,PlusCells,RI}/[CI, V]>>(
 % If this cell is part of a plus-shape, emit 8.
             ( memberchk(RI-CI, PlusCells) -> V = 8
 % Otherwise copy the original cell value from the input grid.
@@ -13791,7 +13791,7 @@ arc2_te_seed_info_(Grid, BG, H, W, TemplCells,
 % Stride = distance between adjacent sub-block starts.
     Stride is S2 - S1,
 % Record the color of each sub-block (read from its leftmost column).
-    maplist([S-_, Color]>>(
+    maplist({Grid,SeedRowMin}/[S-_, Color]>>(
         nth0(SeedRowMin, Grid, SRow2), nth0(S, SRow2, Color)
     ), ColRuns, SeedColors).
 
@@ -13880,8 +13880,8 @@ arc2_transform(template_expand, Grid, Out) :-
     H1 is H - 1, W1 is W - 1,
     numlist(0, H1, RowIs), numlist(0, W1, ColIs),
 % Build output row by row, cell by cell.
-    maplist([RI, OutRow]>>(
-        maplist([CI, V]>>(
+    maplist({Grid,BG,BH,BW,Stride,TRows,TCols,NL,NCG,AnchorRow,AnchorCol,ColIs}/[RI, OutRow]>>(
+        maplist({Grid,BG,BH,BW,Stride,TRows,TCols,NL,NCG,AnchorRow,AnchorCol,RI}/[CI, V]>>(
 % Check if (RI,CI) falls inside a template block.
             (   arc2_te_in_block_(RI, AnchorRow, Stride, BH, NL, LI),
                 arc2_te_in_block_(CI, AnchorCol, Stride, BW, NCG, CGI),
@@ -13917,7 +13917,7 @@ arc2_ne_1nbr_count_(Grid, R, C, Count) :-
 % Compute all four cardinal neighbor coordinates.
     R1 is R-1, R2 is R+1, C1 is C-1, C2 is C+1,
 % Collect only those neighbors that are in-bounds and hold value 1.
-    include([NR-NC]>>(arc2_cell_(Grid, NR, NC, 1)),
+    include({Grid}/[NR-NC]>>(arc2_cell_(Grid, NR, NC, 1)),
 % List of all four candidate neighbors.
             [R1-C, R2-C, R-C1, R-C2], Ones),
 % Count is the length of the matching list.
@@ -13929,7 +13929,7 @@ arc2_ne_avail_count_(Grid, R, C, Avail) :-
 % Compute all four cardinal neighbor coordinates.
     R1 is R-1, R2 is R+1, C1 is C-1, C2 is C+1,
 % Collect only those neighbors for which arc2_cell_ succeeds (i.e., in-bounds).
-    include([NR-NC]>>(arc2_cell_(Grid, NR, NC, _)),
+    include({Grid}/[NR-NC]>>(arc2_cell_(Grid, NR, NC, _)),
 % List of all four candidate neighbors.
             [R1-C, R2-C, R-C1, R-C2], InBounds),
 % Avail is the count of in-bounds neighbors.
@@ -13967,7 +13967,7 @@ arc2_ne_expand_bfs_(Grid, [R-C|Rest], Vis0, Stray0) :-
 % Compute cardinal neighbor coordinates of current position.
     R1 is R-1, R2 is R+1, C1 is C-1, C2 is C+1,
 % Find unvisited 0-cell neighbors with >=2 1-valued neighbors.
-    include([NR-NC]>>(
+    include({Grid,Vis0}/[NR-NC]>>(
 % Neighbor must hold value 0.
         arc2_cell_(Grid, NR, NC, 0),
 % Neighbor must not already be in the stray-0 set.
@@ -14052,8 +14052,8 @@ arc2_transform(noise_erase, Grid, Out) :-
 % Sort stray-1 list for fast memberchk.
     sort(Stray1Raw, Stray1),
 % Build output row by row, cell by cell.
-    maplist([RI, OutRow]>>(
-        maplist([CI, V]>>(
+    maplist({Grid,ColIs,Stray0,Frame,Stray1}/[RI, OutRow]>>(
+        maplist({Grid,Stray0,Frame,Stray1,RI}/[CI, V]>>(
 % Apply priority rule to determine each output cell.
             arc2_ne_out_val_(RI, CI, Grid, Stray0, Frame, Stray1, V)
         ), ColIs, OutRow)
@@ -14343,8 +14343,8 @@ arc2_transform(pocket_shot, Grid, Out) :-
     H1 is H - 1, W1 is W - 1,
     numlist(0, H1, Rs), numlist(0, W1, Cs),
 % Map over all rows and columns to produce the output grid.
-    maplist([R, Row]>>(
-        maplist([C, V]>>(
+    maplist({Grid,BG,ZeroSet,TwoSet,EraseSet,Cs}/[R, Row]>>(
+        maplist({Grid,BG,ZeroSet,TwoSet,EraseSet,R}/[C, V]>>(
             arc2_ps_out_(R, C, Grid, BG, ZeroSet, TwoSet, EraseSet, V)
         ), Cs, Row)
     ), Rs, Out).
@@ -14496,8 +14496,8 @@ arc2_transform(shape_walk, Grid, Out) :-
 % Build H-row x DC-col output grid; place 5 marker and chain cells.
     length(Grid, H), H1 is H - 1, DC1 is DC - 1,
     numlist(0, H1, Rs), numlist(0, DC1, Cs),
-    maplist([R, Row]>>(
-        maplist([C, V]>>(
+    maplist({OutC5,ChainCells,Cs}/[R, Row]>>(
+        maplist({OutC5,ChainCells,R}/[C, V]>>(
 % Row 0: place 5 marker at computed output column.
             ( R =:= 0, C =:= OutC5 -> V = 5
 % Chain cells: assign their segment color.
@@ -14656,8 +14656,8 @@ arc2_transform(frame_reflect, Grid, Out) :-
 % Row and column index lists for maplist iteration.
     numlist(0, H1, Rs), numlist(0, W1, Cs),
 % Build each output row by substituting mod values or copying input.
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Grid,AllMods,Cs}/[R, OutRow]>>(
+        maplist({Grid,R,AllMods}/[C, V]>>(
 % If a modification exists for (R,C), use it; otherwise copy input cell.
             ( member(R-C-V0, AllMods) -> V = V0
 % Copy the original input cell value as fallback.
@@ -14838,8 +14838,8 @@ arc2_transform(cross_reflect, Grid, Out) :-
 % Output: grid dimensions for row/col enumeration.
     numlist(0, H1, Rs), numlist(0, W1, Cs),
 % Build each output row: use mod value when present, else copy input cell.
-    maplist([Row, OutRow]>>(
-        maplist([CC, V]>>(
+    maplist({Grid,AllMods,Cs}/[Row, OutRow]>>(
+        maplist({Grid,AllMods,Row}/[CC, V]>>(
 % Use the modification value if this cell was modified.
             ( member(Row-CC-V0, AllMods) -> V = V0
 % Otherwise copy the original input cell.
@@ -14892,8 +14892,8 @@ arc2_sf_solve_(Grid, Out) :-
 % Enumerate all output column indices.
     numlist(0, OutWm, OutCols),
 % Build output grid row-by-row.
-    maplist([R, Row]>>(
-        maplist([C, V]>>(
+    maplist({Grid,FC,R0,C0,Scale,Matches,OutCols}/[R, Row]>>(
+        maplist({Grid,FC,R0,C0,Scale,Matches,R}/[C, V]>>(
             arc2_sf_cell_val_(Grid, FC, R0, C0, Scale, Matches, R, C, V)
         ), OutCols, Row)
     ), OutRows, Out).
@@ -14984,7 +14984,7 @@ arc2_sf_objects_(Grid, FC, R0, C0, R1, C1, Objects) :-
 % Keep only components with at least 4 cells (discard noise singletons).
     include([Comp]>>(length(Comp, L), L >= 4), RCComps, BigComps),
 % Pair each component with its color (read from first cell).
-    maplist([Comp, V-Comp]>>(
+    maplist({Grid}/[Comp, V-Comp]>>(
         Comp = [R-C|_], nth0(R, Grid, GRow), nth0(C, GRow, V)
     ), BigComps, Objects).
 
@@ -15014,7 +15014,7 @@ arc2_sf_match_(HComps, Objects, Scale, Matches) :-
         length(HC, Sz), arc2_sf_centcol_(HC, Col)
     ), HComps, HAnnot),
 % Annotate objects: (norm_size = cells/scale2, centroid_col, Color).
-    maplist([V-Cells, NS-Col-V]>>(
+    maplist({Scale2}/[V-Cells, NS-Col-V]>>(
         length(Cells, S), NS is S // Scale2, arc2_sf_centcol_(Cells, Col)
     ), Objects, OAnnot),
 % Sort both lists: primary key = normalized_size, secondary = centroid_col.
@@ -15165,7 +15165,7 @@ arc2_lt_col_groups_(Grid, DivCols, ColGroups) :-
 % Group contiguous content columns.
     arc2_lt_contiguous_groups_(ContentCols, AllGroups),
 % Retain only groups that have at least one non-zero non-5 value (not padding).
-    include([G]>>(
+    include({Grid}/[G]>>(
         member(C, G),
         member(GRow, Grid),
         nth0(C, GRow, V),
@@ -15204,12 +15204,12 @@ arc2_lt_subgrid_(Grid, Rows, Cols, Sub) :-
 % arc2_lt_subgrids_(+Grid,+Rows,+ColGroups,-Subs): one subgrid per group.
 arc2_lt_subgrids_(Grid, Rows, ColGroups, Subs) :-
 % Map subgrid extraction over all col-groups.
-    maplist([CG, S]>>(arc2_lt_subgrid_(Grid, Rows, CG, S)), ColGroups, Subs).
+    maplist({Grid,Rows}/[CG, S]>>(arc2_lt_subgrid_(Grid, Rows, CG, S)), ColGroups, Subs).
 
 % arc2_lt_markers_(+Grid,+RG2,+ColGroups,-Markers): one color per col-group.
 arc2_lt_markers_(Grid, RG2, ColGroups, Markers) :-
 % For each col-group extract the single non-zero non-5 marker color.
-    maplist([CG, M]>>(
+    maplist({Grid,RG2}/[CG, M]>>(
         arc2_lt_subgrid_(Grid, RG2, CG, Sub),
         findall(V, (member(Row, Sub), member(V, Row), V \= 0, V \= 5), [M|_])
     ), ColGroups, Markers).
@@ -15217,7 +15217,7 @@ arc2_lt_markers_(Grid, RG2, ColGroups, Markers) :-
 % arc2_lt_layouts_(+Grid,+RG1,+ColGroups,-Layouts): layout subgrid per group.
 arc2_lt_layouts_(Grid, RG1, ColGroups, Layouts) :-
 % Extract layout subgrid for each col-group from the middle row-group.
-    maplist([CG, L]>>(arc2_lt_subgrid_(Grid, RG1, CG, L)), ColGroups, Layouts).
+    maplist({Grid,RG1}/[CG, L]>>(arc2_lt_subgrid_(Grid, RG1, CG, L)), ColGroups, Layouts).
 
 % arc2_lt_assignments_(+Layouts,+Templates,-Assigns): block-to-template map.
 arc2_lt_assignments_(Layouts, Templates, Assigns) :-
@@ -16088,15 +16088,15 @@ cbsf_analyse(Grid, Comp, info(TR,BR,LC,RC,N1,TopH,BotH,LH,RH)) :-
 % Compute vertical midpoint for top/bottom split.
     VMid is (TR + BR) // 2,
 % Count 1s in top half vs bottom half.
-    include([R-_]>>(R =< VMid), Ones, TopList),
-    include([R-_]>>(R > VMid), Ones, BotList),
+    include({VMid}/[R-_]>>(R =< VMid), Ones, TopList),
+    include({VMid}/[R-_]>>(R > VMid), Ones, BotList),
     length(TopList, TopH),
     length(BotList, BotH),
 % Compute horizontal midpoint for left/right split.
     HMid is (LC + RC) // 2,
 % Count 1s in left half vs right half.
-    include([_-C]>>(C =< HMid), Ones, LeftList),
-    include([_-C]>>(C > HMid), Ones, RightList),
+    include({HMid}/[_-C]>>(C =< HMid), Ones, LeftList),
+    include({HMid}/[_-C]>>(C > HMid), Ones, RightList),
     length(LeftList, LH),
     length(RightList, RH).
 
@@ -18617,9 +18617,9 @@ arc2_transform(ring_dock(L, R), Grid, Out) :-
 % Every non-background cell must belong to exactly one detected ring.
     NonBg =:= NRings * 25,
 % Keep the rings whose border carries the left color.
-    include([ring(_, _, B, _)]>>(B == L), Rings, Lefts0),
+    include({L}/[ring(_, _, B, _)]>>(B == L), Rings, Lefts0),
 % Keep the rings whose border carries the right color.
-    include([ring(_, _, B, _)]>>(B == R), Rings, Rights0),
+    include({R}/[ring(_, _, B, _)]>>(B == R), Rings, Rights0),
 % Count the left-moving rings.
     length(Lefts0, NL),
 % Count the right-moving rings.
@@ -18716,7 +18716,7 @@ rd_canvas_(H, W, Bg, Canvas) :-
 % Allocate the requested number of rows.
     length(Canvas, H),
 % Fill every row with the background color at the requested width.
-    maplist([Row]>>( length(Row, W), maplist(=(Bg), Row) ), Canvas).
+    maplist({W,Bg}/[Row]>>( length(Row, W), maplist(=(Bg), Row) ), Canvas).
 
 % rd_free_(+Canvas, +Bg, +R0, +C0): the five-by-five block region is empty.
 rd_free_(Canvas, Bg, R0, C0) :-
@@ -18811,9 +18811,9 @@ rd_place_right_(Canvas, Bg, W, [ring(R0, C0, _, Block)|Rings], Out) :-
 % rd_merge_(+Bg, +LeftCanvas, +RightCanvas, -Out): overlay the two sides.
 rd_merge_(Bg, LeftCanvas, RightCanvas, Out) :-
 % Merge the canvases row by row.
-    maplist([LRow, RRow, ORow]>>
+    maplist({Bg}/[LRow, RRow, ORow]>>
 % Merge one row cell by cell, preferring non-background left cells.
-            maplist([LV, RV, OV]>>( LV \== Bg -> OV = LV ; OV = RV ),
+            maplist({Bg}/[LV, RV, OV]>>( LV \== Bg -> OV = LV ; OV = RV ),
 % Apply the cell merge across the paired rows.
                     LRow, RRow, ORow),
 % Apply the row merge across the paired canvases.
@@ -20551,7 +20551,7 @@ bj_norm_(Comp, sh(Norm)) :-
 % bj_flipnorm_(+CH, +Comp, -Shape): flip vertically, then normalize.
 bj_flipnorm_(CH, Comp, Sh) :-
 % Reflect the row of every cell against the last canonical row.
-    maplist([c(R, C, V), c(FR, C, V)]>>(FR is CH - 1 - R), Comp, Flipped),
+    maplist({CH}/[c(R, C, V), c(FR, C, V)]>>(FR is CH - 1 - R), Comp, Flipped),
 % Normalize the flipped component to its bounding-box origin.
     bj_norm_(Flipped, Sh).
 
@@ -23795,7 +23795,7 @@ rs_blank_(H, W, Bg, Canvas) :-
 % Allocate the requested number of rows.
     length(Canvas, H),
 % Fill each allocated row with background cells.
-    maplist([CRow]>>(length(CRow, W), maplist(=(Bg), CRow)), Canvas).
+    maplist({W,Bg}/[CRow]>>(length(CRow, W), maplist(=(Bg), CRow)), Canvas).
 
 % rs_put_(+V, +Cell, +G0, -G): paint one cell with color V.
 rs_put_(V, R-C, G0, G) :-
@@ -24336,7 +24336,7 @@ bt_blank_(H, W, Bg, Grid) :-
 % Allocate H rows.
     length(Grid, H),
 % Fill each row with W copies of the background color.
-    maplist([Row]>>(length(Row, W), maplist(=(Bg), Row)), Grid).
+    maplist({W,Bg}/[Row]>>(length(Row, W), maplist(=(Bg), Row)), Grid).
 
 % bt_fg_cells_(+Grid, +Bg, -Cells): list every non-background cell as R-C-V.
 bt_fg_cells_(Grid, Bg, Cells) :-
@@ -24488,7 +24488,7 @@ bt_draw_frame_(Box, Col, GridIn, GridOut) :-
 % Enumerate the border positions.
     bt_border_(Box, Border),
 % Paint each border cell with the box color.
-    foldl([R-C, GA, GB]>>arc2_set_cell_(GA, R, C, Col, GB), Border, GridIn, GridOut).
+    foldl({Col}/[R-C, GA, GB]>>arc2_set_cell_(GA, R, C, Col, GB), Border, GridIn, GridOut).
 
 % bt_draw_dots_(+Box, +Col, +N, +GridIn, -GridOut): right-aligned tally dots.
 bt_draw_dots_(box(R0, R1, _, C1), Col, N, GridIn, GridOut) :-
@@ -24497,7 +24497,7 @@ bt_draw_dots_(box(R0, R1, _, C1), Col, N, GridIn, GridOut) :-
 % Enumerate one dot column per scatter component, spaced two apart.
     findall(DC, ( between(1, N, K), DC is C1 - 2 * K ), DCs),
 % Paint each dot with the box color.
-    foldl([DC, GA, GB]>>arc2_set_cell_(GA, Mid, DC, Col, GB), DCs, GridIn, GridOut).
+    foldl({Col,Mid}/[DC, GA, GB]>>arc2_set_cell_(GA, Mid, DC, Col, GB), DCs, GridIn, GridOut).
 
 % ---------------------------------------------------------------------------
 % DOT CRAWLER (WP-363, Layer 338)
@@ -24565,7 +24565,7 @@ arc2_transform(dot_crawler, Grid, Out) :-
 % Unpack the final dot position.
     Final = FR-FC,
 % Paint each rotated offset cell around the final dot.
-    foldl([DR-DC, GA, GB]>>( R is FR + DR, C is FC + DC, arc2_set_cell_(GA, R, C, Color, GB) ),
+    foldl({Color,FR,FC}/[DR-DC, GA, GB]>>( R is FR + DR, C is FC + DC, arc2_set_cell_(GA, R, C, Color, GB) ),
 % Fold the rotated offsets over the blank canvas.
           ROffs, Canvas, Out).
 
@@ -24615,7 +24615,7 @@ dc_ranges_(Lo, [S|Ss], W, Ranges) :-
 % dc_slice_(+Grid, +Lo, +Hi, -Panel): keep columns Lo..Hi of every row.
 dc_slice_(Grid, Lo, Hi, Panel) :-
 % Slice each row to the requested column window.
-    maplist([Row, Seg]>>findall(V, ( between(Lo, Hi, C), nth0(C, Row, V) ), Seg), Grid, Panel).
+    maplist({Lo,Hi}/[Row, Seg]>>findall(V, ( between(Lo, Hi, C), nth0(C, Row, V) ), Seg), Grid, Panel).
 
 % dc_comps8_(+Pts, -Comps): group points into 8-connected components.
 dc_comps8_([], []).
@@ -24871,7 +24871,7 @@ arc2_transform(staple_gravity, Grid, Out) :-
 % Extend each pole one hidden cell into a bar directly beneath its bottom.
     sg_impale_(Pieces0, Pieces),
 % Keep only the pieces that do not carry the indicator color.
-    exclude([sg(C0, _, _)]>>(C0 =:= K), Pieces, Kept),
+    exclude({K}/[sg(C0, _, _)]>>(C0 =:= K), Pieces, Kept),
 % Branch on whether any piece was deleted.
     (   length(Pieces, NAll),
 % Count the surviving pieces.
@@ -25577,7 +25577,7 @@ rm_paint_ray_(Pat, H, W, rm(Col, Painted, End), G0, G) :-
 % Join the traveled and future cells.
     append(Painted, Future, Cells),
 % Paint every path cell with the ray color.
-    foldl([R-C, GA, GB]>>arc2_set_cell_(GA, R, C, Col, GB), Cells, G0, G).
+    foldl({Col}/[R-C, GA, GB]>>arc2_set_cell_(GA, R, C, Col, GB), Cells, G0, G).
 
 % rm_additive_(+In, +Out, +Bg): the output only paints background cells.
 rm_additive_(In, Out, Bg) :-
@@ -27407,7 +27407,7 @@ arc2_transform(constellation, Grid, Out) :-
                NR is R + DR, NC is C + DC,
                member(NCol-NDs, ColDots), NCol =\= Col, member(NR-NC, NDs),
                length(NDs, NL), NL >= 2, member(NCol-NFig, MultiFigs) )),
-        maplist([FR-FC, SR-SC]>>(SR is FR - DR, SC is FC - DC), NFig, Shadow)
+        maplist({DR,DC}/[FR-FC, SR-SC]>>(SR is FR - DR, SC is FC - DC), NFig, Shadow)
       ), Shadows),
 % Grid dimensions for the render loop.
     length(Grid, NRr), Grid = [Row0 | _], length(Row0, NCc),
@@ -27571,7 +27571,7 @@ arc2_gst_boxes_(Grid, Boxes) :-
 % Deduplicate the raw boxes.
     sort(Raw0, Raw),
 % Drop any box strictly contained inside a larger box.
-    exclude([box(R0, R1, C0, C1, _, _)]>>(
+    exclude({Raw}/[box(R0, R1, C0, C1, _, _)]>>(
         member(box(S0, S1, D0, D1, _, _), Raw),
         S0 =< R0, S1 >= R1, D0 =< C0, D1 >= C1,
         Area is (R1 - R0) * (C1 - C0), SArea is (S1 - S0) * (D1 - D0),
@@ -27766,7 +27766,7 @@ cs_bfs_([Cell | Q], All, Vis0, Result) :-
 % Compute the eight orthogonal-plus-diagonal neighbours of the head cell.
     cs_neighbors8_(Cell, Ns),
 % Keep only neighbours that are cyan and not yet visited.
-    include([X]>>(memberchk(X, All), \+ memberchk(X, Vis0)), Ns, New),
+    include({All,Vis0}/[X]>>(memberchk(X, All), \+ memberchk(X, Vis0)), Ns, New),
 % Fold the new cells into the visited ordered set.
     list_to_ord_set(New, NewSet), ord_union(Vis0, NewSet, Vis1),
 % Enqueue the new cells for later expansion.

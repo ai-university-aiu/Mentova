@@ -96,7 +96,7 @@ arc_transform(transpose, Grid, Result) :-
     % Build column indices.
     numlist(1, NCols, ColIdxs),
     % For each column index, extract that column from the grid to form a row.
-    maplist([CI, Col]>>(maplist([R,E]>>(nth1(CI,R,E)), Grid, Col)), ColIdxs, Result).
+    maplist({Grid}/[CI, Col]>>(maplist({CI}/[R,E]>>(nth1(CI,R,E)), Grid, Col)), ColIdxs, Result).
 
 % Enumerate rotate_90_cw as a known rule name.
 arc_named_rule(rotate_90_cw).
@@ -160,9 +160,9 @@ arc_transform(gravity_down, Grid, Result) :-
     length(FirstRow, NCols),
     % Process each column index.
     numlist(1, NCols, ColIdxs),
-    maplist([CI,OutCol]>>(
+    maplist({Grid,NRows}/[CI,OutCol]>>(
         % Extract column CI from the grid.
-        maplist([Row,Cell]>>(nth1(CI,Row,Cell)), Grid, ColCells),
+        maplist({CI}/[Row,Cell]>>(nth1(CI,Row,Cell)), Grid, ColCells),
         % Filter to non-zero cells.
         include([C]>>(C \= 0), ColCells, NonZero),
         % Count zeros to prepend.
@@ -175,8 +175,8 @@ arc_transform(gravity_down, Grid, Result) :-
     ), ColIdxs, OutCols),
     % Reconstruct rows from columns.
     numlist(1, NRows, RowIdxs),
-    maplist([RI,Row]>>(
-        maplist([Col,Cell]>>(nth1(RI,Col,Cell)), OutCols, Row)
+    maplist({OutCols}/[RI,Row]>>(
+        maplist({RI}/[Col,Cell]>>(nth1(RI,Col,Cell)), OutCols, Row)
     ), RowIdxs, Result).
 
 % Enumerate gravity_up as a known rule name.
@@ -189,9 +189,9 @@ arc_transform(gravity_up, Grid, Result) :-
     length(FirstRow, NCols),
     % Process each column index.
     numlist(1, NCols, ColIdxs),
-    maplist([CI,OutCol]>>(
+    maplist({Grid,NRows}/[CI,OutCol]>>(
         % Extract column CI.
-        maplist([Row,Cell]>>(nth1(CI,Row,Cell)), Grid, ColCells),
+        maplist({CI}/[Row,Cell]>>(nth1(CI,Row,Cell)), Grid, ColCells),
         % Keep non-zero cells.
         include([C]>>(C \= 0), ColCells, NonZero),
         % Compute trailing zeros.
@@ -204,8 +204,8 @@ arc_transform(gravity_up, Grid, Result) :-
     ), ColIdxs, OutCols),
     % Reconstruct rows.
     numlist(1, NRows, RowIdxs),
-    maplist([RI,Row]>>(
-        maplist([Col,Cell]>>(nth1(RI,Col,Cell)), OutCols, Row)
+    maplist({OutCols}/[RI,Row]>>(
+        maplist({RI}/[Col,Cell]>>(nth1(RI,Col,Cell)), OutCols, Row)
     ), RowIdxs, Result).
 
 % Enumerate gravity_left as a known rule name.
@@ -277,16 +277,16 @@ arc_transform(scale_up(3), Grid, Result) :-
 % Define arc_scale_up_grid/3: expand each cell to an NxN block.
 arc_scale_up_grid(N, Grid, Result) :-
     % For each row, expand horizontally by replicating each cell N times.
-    maplist([Row, ExpandedRow]>>(
+    maplist({N}/[Row, ExpandedRow]>>(
         % Replicate each cell N times within the row.
-        maplist([Cell, Copies]>>(
+        maplist({N}/[Cell, Copies]>>(
             length(Copies, N),
             maplist(=(Cell), Copies)
         ), Row, CellCopies),
         append(CellCopies, ExpandedRow)
     ), Grid, ExpandedRows),
     % Replicate each expanded row N times vertically.
-    maplist([ERow, NRows]>>(
+    maplist({N}/[ERow, NRows]>>(
         length(NRows, N),
         maplist(=(ERow), NRows)
     ), ExpandedRows, RowGroups),
@@ -403,10 +403,10 @@ arc_fill_border_all(C, Grid, Result) :-
     Grid = [FirstRow|_],
     length(FirstRow, NCols),
     numlist(1, NRows, RowIdxs),
-    maplist([RI, OutRow]>>(
+    maplist({C,Grid,NRows,NCols}/[RI, OutRow]>>(
         nth1(RI, Grid, InRow),
         numlist(1, NCols, ColIdxs),
-        maplist([CI, OutCell]>>(
+        maplist({C,NRows,NCols,RI,InRow}/[CI, OutCell]>>(
             nth1(CI, InRow, InCell),
             ( (RI =:= 1 ; RI =:= NRows ; CI =:= 1 ; CI =:= NCols)
             ->  OutCell = C
@@ -421,10 +421,10 @@ arc_fill_interior_all(C, Grid, Result) :-
     Grid = [FirstRow|_],
     length(FirstRow, NCols),
     numlist(1, NRows, RowIdxs),
-    maplist([RI, OutRow]>>(
+    maplist({C,Grid,NRows,NCols}/[RI, OutRow]>>(
         nth1(RI, Grid, InRow),
         numlist(1, NCols, ColIdxs),
-        maplist([CI, OutCell]>>(
+        maplist({C,NRows,NCols,RI,InRow}/[CI, OutCell]>>(
             nth1(CI, InRow, InCell),
             ( (RI =:= 1 ; RI =:= NRows ; CI =:= 1 ; CI =:= NCols)
             ->  OutCell = InCell
@@ -461,8 +461,8 @@ arc_named_rule(fill_interior(9)). arc_transform(fill_interior(9), G, R) :- arc_f
 
 % Helper: apply recolor_nonblack(C) to a grid.
 arc_recolor_nonblack(C, Grid, Result) :-
-    maplist([Row,Out]>>(
-        maplist([Cell,OutCell]>>(
+    maplist({C}/[Row,Out]>>(
+        maplist({C}/[Cell,OutCell]>>(
             ( Cell =:= 0 -> OutCell = 0 ; OutCell = C )
         ), Row, Out)
     ), Grid, Result).
@@ -480,8 +480,8 @@ arc_named_rule(recolor_nonblack(9)). arc_transform(recolor_nonblack(9), G, R) :-
 
 % Helper: swap two specific colors in a grid.
 arc_swap_colors(A, B, Grid, Result) :-
-    maplist([Row,Out]>>(
-        maplist([C,OutC]>>(
+    maplist({A,B}/[Row,Out]>>(
+        maplist({A,B}/[C,OutC]>>(
             ( C =:= A -> OutC = B
             ; C =:= B -> OutC = A
             ; OutC = C
@@ -491,16 +491,16 @@ arc_swap_colors(A, B, Grid, Result) :-
 
 % Helper: recolor one specific color to another.
 arc_recolor(From, To, Grid, Result) :-
-    maplist([Row,Out]>>(
-        maplist([C,OutC]>>(
+    maplist({From,To}/[Row,Out]>>(
+        maplist({From,To}/[C,OutC]>>(
             ( C =:= From -> OutC = To ; OutC = C )
         ), Row, Out)
     ), Grid, Result).
 
 % Helper: add N to each nonblack cell (modulo 10), color-cycle.
 arc_color_cycle(N, Grid, Result) :-
-    maplist([Row,Out]>>(
-        maplist([C,OutC]>>(
+    maplist({N}/[Row,Out]>>(
+        maplist({N}/[C,OutC]>>(
             ( C =:= 0 -> OutC = 0
             ; OutC is ((C - 1 + N) mod 9) + 1
             )
@@ -698,9 +698,9 @@ arc_keep_cells(Grid, KeepList, Result) :-
     arc_grid_dims(Grid, NR, NC),
     numlist(1, NR, Rs),
     numlist(1, NC, Cs),
-    maplist([R, OutRow]>>(
+    maplist({Grid,KeepList,Cs}/[R, OutRow]>>(
         nth1(R, Grid, InRow),
-        maplist([C, OutV]>>(
+        maplist({KeepList,R,InRow}/[C, OutV]>>(
             ( memberchk(R-C, KeepList) -> nth1(C, InRow, OutV) ; OutV = 0 )
         ), Cs, OutRow)
     ), Rs, Result).
@@ -759,13 +759,13 @@ arc_fill_enclosed(Grid, FillC, Result) :-
         arc_grid_at(Grid, R, Co, 0)
     ), BorderZeros),
     % Flood-fill from every border 0-cell to mark all exterior 0-cells.
-    foldl([R-Co, VisIn, VisOut]>>(
+    foldl({Grid}/[R-Co, VisIn, VisOut]>>(
         arc_flood_fill(Grid, R, Co, 0, VisIn, VisOut)
     ), BorderZeros, [], ExteriorZeros),
     % Rebuild grid: enclosed 0-cells become FillC; all others unchanged.
-    maplist([R, OutRow]>>(
+    maplist({Grid,FillC,Cs,ExteriorZeros}/[R, OutRow]>>(
         nth1(R, Grid, InRow),
-        maplist([Co, V]>>(
+        maplist({FillC,R,ExteriorZeros,InRow}/[Co, V]>>(
             nth1(Co, InRow, InV),
             ( InV =:= 0, \+ memberchk(R-Co, ExteriorZeros) -> V = FillC ; V = InV )
         ), Cs, OutRow)
@@ -784,20 +784,20 @@ arc_transform(crop_to_content, Grid, Result) :-
     numlist(1, NR, AllRows),
     numlist(1, NC, AllCols),
     % Rows containing at least one non-zero cell.
-    include([R]>>(nth1(R, Grid, Row), member(V, Row), V \= 0), AllRows, NZRows),
+    include({Grid}/[R]>>(nth1(R, Grid, Row), member(V, Row), V \= 0), AllRows, NZRows),
     NZRows \= [],
     % Columns containing at least one non-zero cell.
-    include([Co]>>(member(Row, Grid), nth1(Co, Row, V), V \= 0), AllCols, NZCols),
+    include({Grid}/[Co]>>(member(Row, Grid), nth1(Co, Row, V), V \= 0), AllCols, NZCols),
     NZCols \= [],
     % Bounding box corners.
     arc_min_list(NZRows, MinR), arc_max_list(NZRows, MaxR),
     arc_min_list(NZCols, MinC), arc_max_list(NZCols, MaxC),
     % Extract the subgrid within the bounding box.
     numlist(MinR, MaxR, RowRange),
-    maplist([RI, OutRow]>>(
+    maplist({Grid,MinC,MaxC}/[RI, OutRow]>>(
         nth1(RI, Grid, FullRow),
         numlist(MinC, MaxC, ColRange),
-        maplist([CI, V]>>(nth1(CI, FullRow, V)), ColRange, OutRow)
+        maplist({FullRow}/[CI, V]>>(nth1(CI, FullRow, V)), ColRange, OutRow)
     ), RowRange, Result).
 
 % --- fill_enclosed(C) for C in 1..9 ---
@@ -839,8 +839,8 @@ arc_transform(outline_nonblack, Grid, Result) :-
     arc_grid_dims(Grid, NR, NC),
     numlist(1, NR, Rs),
     numlist(1, NC, Cs),
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,NR,NC,Cs}/[R, OutRow]>>(
+        maplist({Grid,NR,NC,R}/[C, OutV]>>(
             arc_grid_at(Grid, R, C, V),
             ( V =:= 0 ->
                 OutV = 0
@@ -857,9 +857,9 @@ arc_recolor_component(Grid, Cells, C, Result) :-
     arc_grid_dims(Grid, NR, NC),
     numlist(1, NR, Rs),
     numlist(1, NC, Cs2),
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cells,C,Cs2}/[R, OutRow]>>(
         nth1(R, Grid, InRow),
-        maplist([Co, V]>>(
+        maplist({Cells,C,R,InRow}/[Co, V]>>(
             nth1(Co, InRow, InV),
             ( memberchk(R-Co, Cells) -> V = C ; V = InV )
         ), Cs2, OutRow)
@@ -905,9 +905,9 @@ arc_isolate_color(Grid, C, Result) :-
     arc_grid_dims(Grid, NR, NC),
     numlist(1, NR, Rs),
     numlist(1, NC, Cs2),
-    maplist([R, OutRow]>>(
+    maplist({Grid,C,Cs2}/[R, OutRow]>>(
         nth1(R, Grid, InRow),
-        maplist([Co, V]>>(
+        maplist({C,InRow}/[Co, V]>>(
             nth1(Co, InRow, InV),
             ( InV =:= C -> V = C ; V = 0 )
         ), Cs2, OutRow)
@@ -946,12 +946,12 @@ arc_transform(fill_enclosed_same_color, Grid, Result) :-
         ( R =:= 1 ; R =:= NR ; Co =:= 1 ; Co =:= NC ),
         arc_grid_at(Grid, R, Co, 0)
     ), BorderZeros),
-    foldl([R-Co, VisIn, VisOut]>>(
+    foldl({Grid}/[R-Co, VisIn, VisOut]>>(
         arc_flood_fill(Grid, R, Co, 0, VisIn, VisOut)
     ), BorderZeros, [], ExteriorZeros),
-    maplist([R, OutRow]>>(
+    maplist({Grid,NR,NC,Cs2,ExteriorZeros}/[R, OutRow]>>(
         nth1(R, Grid, InRow),
-        maplist([Co, V]>>(
+        maplist({Grid,NR,NC,R,ExteriorZeros,InRow}/[Co, V]>>(
             nth1(Co, InRow, InV),
             ( InV =:= 0, \+ memberchk(R-Co, ExteriorZeros),
               arc_enclosed_border_color(Grid, R, Co, NR, NC, BC) ->
@@ -986,7 +986,7 @@ arc_enclosed_bfs(Grid, [R-Co|Queue], Visited, NR, NC, C) :-
 arc_remove_small_objects(Grid, N, Result) :-
     arc_connected_components(Grid, Comps),
     % Keep cells of components large enough.
-    include([component(_, Cells)]>>(length(Cells, L), L >= N), Comps, BigComps),
+    include({N}/[component(_, Cells)]>>(length(Cells, L), L >= N), Comps, BigComps),
     findall(R-C, (member(component(_, Cells), BigComps), member(R-C, Cells)), KeepCells),
     arc_keep_cells(Grid, KeepCells, Result).
 
@@ -1004,8 +1004,8 @@ arc_transform(dilate, Grid, Result) :-
     arc_grid_dims(Grid, NR, NC),
     numlist(1, NR, Rs),
     numlist(1, NC, Cs),
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Grid,NR,NC,Cs}/[R, OutRow]>>(
+        maplist({Grid,NR,NC,R}/[C, V]>>(
             arc_grid_at(Grid, R, C, InV),
             ( InV \= 0 ->
                 V = InV
@@ -1034,10 +1034,10 @@ arc_crop_by_color(Grid, C, Result) :-
     arc_min_list(CRows, MinR), arc_max_list(CRows, MaxR),
     arc_min_list(CCols, MinC), arc_max_list(CCols, MaxC),
     numlist(MinR, MaxR, RowRange),
-    maplist([RI, OutRow]>>(
+    maplist({Grid,MinC,MaxC}/[RI, OutRow]>>(
         nth1(RI, Grid, FullRow),
         numlist(MinC, MaxC, ColRange),
-        maplist([CI, V]>>(nth1(CI, FullRow, V)), ColRange, OutRow)
+        maplist({FullRow}/[CI, V]>>(nth1(CI, FullRow, V)), ColRange, OutRow)
     ), RowRange, Result).
 
 arc_named_rule(crop_by_color(1)). arc_transform(crop_by_color(1), G, R) :- arc_crop_by_color(G, 1, R).
@@ -1061,9 +1061,9 @@ arc_transform(scale_down(2), Grid, Result) :-
     include([R]>>(R mod 2 =:= 1), Rs, OddRows),
     include([C]>>(C mod 2 =:= 1), Cs, OddCols),
     OddRows \= [], OddCols \= [],
-    maplist([R, OutRow]>>(
+    maplist({Grid,OddCols}/[R, OutRow]>>(
         nth1(R, Grid, FullRow),
-        maplist([C, V]>>(nth1(C, FullRow, V)), OddCols, OutRow)
+        maplist({FullRow}/[C, V]>>(nth1(C, FullRow, V)), OddCols, OutRow)
     ), OddRows, Result).
 
 % --- scale_down(3) ---
@@ -1077,9 +1077,9 @@ arc_transform(scale_down(3), Grid, Result) :-
     include([R]>>(R mod 3 =:= 1), Rs, SampRows),
     include([C]>>(C mod 3 =:= 1), Cs, SampCols),
     SampRows \= [], SampCols \= [],
-    maplist([R, OutRow]>>(
+    maplist({Grid,SampCols}/[R, OutRow]>>(
         nth1(R, Grid, FullRow),
-        maplist([C, V]>>(nth1(C, FullRow, V)), SampCols, OutRow)
+        maplist({FullRow}/[C, V]>>(nth1(C, FullRow, V)), SampCols, OutRow)
     ), SampRows, Result).
 
 % --- tile_reflect_h ---
@@ -1092,8 +1092,8 @@ arc_transform(tile_reflect_h, Grid, Result) :-
     NCOut is NC * 2,
     numlist(1, NR, OutRs),
     numlist(1, NCOut, OutCs),
-    maplist([R, OutRow]>>(
-        maplist([OC, V]>>(
+    maplist({Grid,NC,OutCs}/[R, OutRow]>>(
+        maplist({Grid,NC,R}/[OC, V]>>(
             ( OC =< NC ->
                 arc_grid_at(Grid, R, OC, V)
             ;
@@ -1113,8 +1113,8 @@ arc_transform(tile_reflect_h_inv, Grid, Result) :-
     NCOut is NC * 2,
     numlist(1, NR, OutRs),
     numlist(1, NCOut, OutCs),
-    maplist([R, OutRow]>>(
-        maplist([OC, V]>>(
+    maplist({Grid,NC,OutCs}/[R, OutRow]>>(
+        maplist({Grid,NC,R}/[OC, V]>>(
             ( OC =< NC ->
                 MirC is NC - OC + 1,
                 arc_grid_at(Grid, R, MirC, V)
@@ -1135,8 +1135,8 @@ arc_transform(tile_reflect_v, Grid, Result) :-
     NROut is NR * 2,
     numlist(1, NROut, OutRs),
     numlist(1, NC, OutCs),
-    maplist([OR, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Grid,NR,OutCs}/[OR, OutRow]>>(
+        maplist({Grid,NR,OR}/[C, V]>>(
             ( OR =< NR ->
                 arc_grid_at(Grid, OR, C, V)
             ;
@@ -1156,8 +1156,8 @@ arc_transform(tile_reflect_v_inv, Grid, Result) :-
     NROut is NR * 2,
     numlist(1, NROut, OutRs),
     numlist(1, NC, OutCs),
-    maplist([OR, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Grid,NR,OutCs}/[OR, OutRow]>>(
+        maplist({Grid,NR,OR}/[C, V]>>(
             ( OR =< NR ->
                 MirR is NR - OR + 1,
                 arc_grid_at(Grid, MirR, C, V)
@@ -1179,8 +1179,8 @@ arc_transform(tile_rotate_2x2, Grid, Result) :-
     NOut is N * 2,
     numlist(1, NOut, OutRs),
     numlist(1, NOut, OutCs),
-    maplist([OR, OutRow]>>(
-        maplist([OC, V]>>(
+    maplist({Grid,N,OutCs}/[OR, OutRow]>>(
+        maplist({Grid,N,OR}/[OC, V]>>(
             BlockR is (OR - 1) // N + 1,
             BlockC is (OC - 1) // N + 1,
             InnerR is (OR - 1) mod N + 1,
@@ -1215,8 +1215,8 @@ arc_transform(self_tile, Grid, Result) :-
     NCOut is NC * NC,
     numlist(1, NROut, OutRs),
     numlist(1, NCOut, OutCs),
-    maplist([OR, OutRow]>>(
-        maplist([OC, V]>>(
+    maplist({Grid,NR,NC,OutCs}/[OR, OutRow]>>(
+        maplist({Grid,NR,NC,OR}/[OC, V]>>(
             % Determine which outer cell and inner position this maps to.
             OuterR is (OR - 1) // NR + 1,
             OuterC is (OC - 1) // NC + 1,
@@ -1247,8 +1247,8 @@ arc_transform(tile_reflect_2x2, Grid, Result) :-
     NCOut is NC * 2,
     numlist(1, NROut, OutRs),
     numlist(1, NCOut, OutCs),
-    maplist([OR, OutRow]>>(
-        maplist([OC, V]>>(
+    maplist({Grid,NR,NC,OutCs}/[OR, OutRow]>>(
+        maplist({Grid,NR,NC,OR}/[OC, V]>>(
             % Which 2x2 block and which inner position?
             BlockR is (OR - 1) // NR + 1,
             BlockC is (OC - 1) // NC + 1,
@@ -1286,7 +1286,7 @@ arc_transform(diagonal_fill, Grid, Result) :-
         between(2, 9, Period),
         PeriodEnd is Period - 1,
         numlist(0, PeriodEnd, Slots),
-        maplist([Slot, SlotV]>>(
+        maplist({DiagVals,Period}/[Slot, SlotV]>>(
             findall(V, (member(S-V, DiagVals), S mod Period =:= Slot), SVals),
             ( SVals = [] -> SlotV = 0
             ; sort(SVals, [SlotV]) )
@@ -1295,8 +1295,8 @@ arc_transform(diagonal_fill, Grid, Result) :-
         length(NonZeroVals, NNZ), NNZ >= 2
     )),
     % Fill every cell using S mod Period as the pattern index.
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Cs,Period,Pattern}/[R, OutRow]>>(
+        maplist({R,Period,Pattern}/[C, V]>>(
             S is R + C,
             Idx is S mod Period,
             nth0(Idx, Pattern, V)
@@ -1311,7 +1311,7 @@ arc_named_rule(uniform_rows_to_5).
 arc_transform(uniform_rows_to_5, Grid, Result) :-
     arc_grid_dims(Grid, NR, NC),
     numlist(1, NR, Rs),
-    maplist([R, OutRow]>>(
+    maplist({Grid,NC}/[R, OutRow]>>(
         nth1(R, Grid, InRow),
         msort(InRow, Sorted),
         list_to_set(Sorted, Unique),
@@ -1332,13 +1332,13 @@ arc_transform(fill_with_mode, Grid, Result) :-
     findall(V, (member(R, Rs), member(C, Cs), arc_grid_at(Grid, R, C, V)), Vals),
     Vals \= [],
     sort(Vals, UniqueColors),
-    maplist([Color, NegCount-Color]>>(
+    maplist({Vals}/[Color, NegCount-Color]>>(
         include(=(Color), Vals, Instances),
         length(Instances, Count),
         NegCount is -Count
     ), UniqueColors, KeyPairs),
     msort(KeyPairs, [_-ModeColor|_]),
-    maplist([_, OutRow]>>(
+    maplist({NC,ModeColor}/[_, OutRow]>>(
         length(OutRow, NC), maplist(=(ModeColor), OutRow)
     ), Rs, Result).
 
@@ -1356,15 +1356,15 @@ arc_transform(keep_majority_color, Grid, Result) :-
     sort(Vals, UniqueColors),
     length(UniqueColors, Len),
     Len >= 2,
-    maplist([Color, NegCount-Color]>>(
+    maplist({Vals}/[Color, NegCount-Color]>>(
         include(=(Color), Vals, Instances),
         length(Instances, Count),
         NegCount is -Count
     ), UniqueColors, KeyPairs),
     msort(KeyPairs, [_-MajorColor|_]),
-    maplist([R, OutRow]>>(
+    maplist({Grid,MajorColor}/[R, OutRow]>>(
         nth1(R, Grid, InRow),
-        maplist([InV, OutV]>>(
+        maplist({MajorColor}/[InV, OutV]>>(
             ( InV =:= MajorColor -> OutV = MajorColor
             ; InV =:= 0 -> OutV = 0
             ; OutV = 5 )
@@ -1384,8 +1384,8 @@ arc_transform(diagonal_stripe, Grid, Result) :-
     NCOut is NC + NC,
     numlist(1, NROut, OutRs),
     numlist(1, NCOut, OutCs),
-    maplist([OR, OutRow]>>(
-        maplist([OC, V]>>(
+    maplist({Grid,NR,NC,OutCs}/[OR, OutRow]>>(
+        maplist({Grid,NR,NC,OR}/[OC, V]>>(
             % Valid k: 1 <= OR-k <= NR and 1 <= OC-k <= NC
             % i.e., max(OR-NR, OC-NC) <= k <= min(OR-1, OC-1), k >= 0
             KLo is max(0, max(OR - NR, OC - NC)),
@@ -1413,8 +1413,8 @@ arc_transform(pad_edge, Grid, Result) :-
     NCOut is NC + 2,
     numlist(1, NROut, OutRs),
     numlist(1, NCOut, OutCs),
-    maplist([OR, OutRow]>>(
-        maplist([OC, V]>>(
+    maplist({Grid,NR,NC,NROut,NCOut,OutCs}/[OR, OutRow]>>(
+        maplist({Grid,NR,NC,NROut,NCOut,OR}/[OC, V]>>(
             ( (OR =:= 1 ; OR =:= NROut), (OC =:= 1 ; OC =:= NCOut) ->
                 V = 0
             ; OR =:= 1 ->
@@ -1444,7 +1444,7 @@ arc_transform(color_histogram, Grid, Result) :-
                 arc_grid_at(Grid, R, C, V), V \= 0), Vals),
     Vals \= [],
     sort(Vals, UniqueColors),
-    maplist([Color, NegCount-Color]>>(
+    maplist({Vals}/[Color, NegCount-Color]>>(
         include(=(Color), Vals, Instances),
         length(Instances, Count),
         NegCount is -Count
@@ -1456,8 +1456,8 @@ arc_transform(color_histogram, Grid, Result) :-
     MaxCount > 0,
     numlist(1, MaxCount, OutRs),
     numlist(1, NumColors, OutCs),
-    maplist([R, OutRow]>>(
-        maplist([ColIdx, V]>>(
+    maplist({ColorsWithCounts,OutCs}/[R, OutRow]>>(
+        maplist({R,ColorsWithCounts}/[ColIdx, V]>>(
             nth1(ColIdx, ColorsWithCounts, Color-Count),
             ( R =< Count -> V = Color ; V = 0 )
         ), OutCs, OutRow)
@@ -1477,8 +1477,8 @@ arc_transform(draw_cross_with_intersection, Grid, Result) :-
                        arc_grid_at(Grid, R0, C0, V0), V0 \= 0), Objects),
     Objects \= [],
     length(Objects, NOb), NOb >= 2,
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,Objects}/[R, OutRow]>>(
+        maplist({Objects,R}/[C, OutV]>>(
             % Collect unique colors that "own" row R or column C.
             findall(V0, (
                 member(R0-C0-V0, Objects),
@@ -1512,8 +1512,8 @@ arc_transform(surround_5_with_1, Grid, Result) :-
         \+ memberchk(NR2-NC2, FiveCells)
     ), OneCells0),
     sort(OneCells0, OneCells),
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,OneCells}/[R, OutRow]>>(
+        maplist({Grid,R,OneCells}/[C, OutV]>>(
             arc_grid_at(Grid, R, C, InV),
             ( memberchk(R-C, OneCells) -> OutV = 1 ; OutV = InV )
         ), Cs, OutRow)
@@ -1548,8 +1548,8 @@ arc_transform(stamp_pattern_at_5, Grid, Result) :-
         SR is R + DR, SC is C + DC,
         SR >= 1, SR =< NR, SC >= 1, SC =< NC
     ), StampCells),
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,StampCells}/[R, OutRow]>>(
+        maplist({Grid,R,StampCells}/[C, OutV]>>(
             ( member(R-C-SV, StampCells) -> OutV = SV
             ; arc_grid_at(Grid, R, C, InV),
               ( InV =:= 5 -> OutV = 0 ; OutV = InV )
@@ -1574,9 +1574,9 @@ arc_transform(recolor_blob_to_marker, Grid, Result) :-
     ( N1 =:= 1, N2 > 1 -> MarkerColor = C1, BlobColor = C2
     ; N2 =:= 1, N1 > 1 -> MarkerColor = C2, BlobColor = C1
     ; fail ),
-    maplist([R, OutRow]>>(
+    maplist({Grid,MarkerColor,BlobColor}/[R, OutRow]>>(
         nth1(R, Grid, InRow),
-        maplist([InV, OutV]>>(
+        maplist({MarkerColor,BlobColor}/[InV, OutV]>>(
             ( InV =:= BlobColor -> OutV = MarkerColor
             ; InV =:= MarkerColor -> OutV = 0
             ; OutV = InV )
@@ -1601,8 +1601,8 @@ arc_transform(isolated_to_1, Grid, Result) :-
     arc_grid_dims(Grid, NR, NC),
     numlist(1, NR, Rs),
     numlist(1, NC, Cs),
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,IsolatedCells,Cs}/[R, OutRow]>>(
+        maplist({Grid,R,IsolatedCells}/[C, OutV]>>(
             arc_grid_at(Grid, R, C, InV),
             ( memberchk(R-C, IsolatedCells) -> OutV = 1
             ; OutV = InV )
@@ -1620,8 +1620,8 @@ arc_transform(two_row_checkerboard, Grid, Result) :-
     Grid = [Row1, Row2],
     sort(Row1, [Color1]), sort(Row2, [Color2]),
     Color1 \= Color2,
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Cs,Color1,Color2}/[R, OutRow]>>(
+        maplist({Color1,Color2,R}/[C, V]>>(
             ( (R + C) mod 2 =:= 0 -> V = Color1 ; V = Color2 )
         ), Cs, OutRow)
     ), [1, 2], Result).
@@ -1646,12 +1646,12 @@ arc_transform(fill_row_span_with_2, Grid, Result) :-
     nth1(GBetween, GRow, 0), GBetween > GMin, GBetween < GMax,
     !,
     % Now compute output.
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs}/[R, OutRow]>>(
         nth1(R, Grid, InRow),
         findall(C2, (member(C2, Cs), nth1(C2, InRow, V2), V2 \= 0), NZCs),
         ( NZCs = [_,_|_] ->
             min_list(NZCs, MinC), max_list(NZCs, MaxC),
-            maplist([C3, OutV]>>(
+            maplist({InRow,MinC,MaxC}/[C3, OutV]>>(
                 nth1(C3, InRow, InV),
                 ( InV =:= 0, C3 > MinC, C3 < MaxC -> OutV = 2 ; OutV = InV )
             ), Cs, OutRow)
@@ -1696,8 +1696,8 @@ arc_transform(extend_lines_4_intersection, Grid, Result) :-
     ( arc_grid_at(Grid, RowB, ColA, Ov0), Ov0 \= 0 -> Ov = 1 ; Ov = 0 ),
     TotalCells =:= VLen + HLen - Ov,
     !,
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Grid,Cs,ColA,ColorA,RowB,ColorB}/[R, OutRow]>>(
+        maplist({Grid,R,ColA,ColorA,RowB,ColorB}/[C, V]>>(
             ( R =:= RowB, C =:= ColA -> V = 4
             ; R =:= RowB -> V = ColorB
             ; C =:= ColA -> V = ColorA
@@ -1731,8 +1731,8 @@ arc_transform(replace_3_2_pair_with_8, Grid, Result) :-
     findall(R2-C2, member(_-_-R2-C2, Pairs), ZeroCells),
     sort(EightCells, EightCellsSet),
     sort(ZeroCells, ZeroCellsSet),
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,EightCellsSet,ZeroCellsSet}/[R, OutRow]>>(
+        maplist({Grid,EightCellsSet,ZeroCellsSet,R}/[C, OutV]>>(
             ( memberchk(R-C, EightCellsSet) -> OutV = 8
             ; memberchk(R-C, ZeroCellsSet) -> OutV = 0
             ; arc_grid_at(Grid, R, C, OutV) )
@@ -1757,8 +1757,8 @@ arc_transform(count_1s_to_2s_topleft, Grid, Result) :-
     findall(R-C, (member(R, Rs), member(C, Cs)), AllCells),
     length(Prefix, N),
     append(Prefix, _, AllCells),
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,Prefix}/[R, OutRow]>>(
+        maplist({R,Prefix}/[C, OutV]>>(
             ( memberchk(R-C, Prefix) -> OutV = 2 ; OutV = 0 )
         ), Cs, OutRow)
     ), Rs, Result).
@@ -1778,8 +1778,8 @@ arc_transform(recolor_even_rows_to_4, Grid, Result) :-
     findall(1, (member(R2, Rs), R2 mod 2 =:= 0, member(C2, Cs),
                 arc_grid_at(Grid, R2, C2, V2), V2 \= 0), EvenNZ),
     EvenNZ \= [],
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs}/[R, OutRow]>>(
+        maplist({Grid,R}/[C, OutV]>>(
             arc_grid_at(Grid, R, C, InV),
             ( InV \= 0, R mod 2 =:= 0 -> OutV = 4 ; OutV = InV )
         ), Cs, OutRow)
@@ -1797,9 +1797,9 @@ arc_transform(swap_5_with_other, Grid, Result) :-
                 arc_grid_at(Grid, R, C, V), V \= 0, V \= 5), OtherVals),
     OtherVals \= [],
     sort(OtherVals, [OtherColor]),
-    maplist([R, OutRow]>>(
+    maplist({Grid,OtherColor}/[R, OutRow]>>(
         nth1(R, Grid, InRow),
-        maplist([InV, OutV]>>(
+        maplist({OtherColor}/[InV, OutV]>>(
             ( InV =:= 5 -> OutV = OtherColor
             ; InV =:= OtherColor -> OutV = 0
             ; OutV = InV )
@@ -1821,8 +1821,8 @@ arc_transform(diagonal_zero_from_center, Grid, Result) :-
     findall(V, (member(R, Rs), member(C, Cs),
                 arc_grid_at(Grid, R, C, V), V \= 0), Vals),
     sort(Vals, [Color]),
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Cs,ZR,ZC,Color}/[R, OutRow]>>(
+        maplist({R,ZR,ZC,Color}/[C, V]>>(
             DR is abs(R - ZR), DC is abs(C - ZC),
             ( DR =:= DC -> V = 0 ; V = Color )
         ), Cs, OutRow)
@@ -1848,8 +1848,8 @@ arc_transform(surround_2_with_1, Grid, Result) :-
         \+ memberchk(NR2-NC2, TwoCells)
     ), OneCells0),
     sort(OneCells0, OneCells),
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,OneCells}/[R, OutRow]>>(
+        maplist({Grid,R,OneCells}/[C, OutV]>>(
             arc_grid_at(Grid, R, C, InV),
             ( memberchk(R-C, OneCells) -> OutV = 1 ; OutV = InV )
         ), Cs, OutRow)
@@ -1873,8 +1873,8 @@ arc_transform(slide_3_toward_4, Grid, Result) :-
     \+ (DR =:= 0, DC =:= 0),
     NewR3 is R3 + DR, NewC3 is C3 + DC,
     NewR3 >= 1, NewR3 =< NR, NewC3 >= 1, NewC3 =< NC,
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,R3,C3,NewR3,NewC3}/[R, OutRow]>>(
+        maplist({Grid,R,R3,C3,NewR3,NewC3}/[C, OutV]>>(
             ( R =:= NewR3, C =:= NewC3 -> OutV = 3
             ; R =:= R3, C =:= C3 -> OutV = 0
             ; arc_grid_at(Grid, R, C, OutV) )
@@ -1892,8 +1892,8 @@ arc_transform(keep_center_column, Grid, Result) :-
     numlist(1, NR, Rs), numlist(1, NC, Cs),
     findall(V, (member(R, Rs), arc_grid_at(Grid, R, CenterC, V), V \= 0), CVals),
     CVals \= [],
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Grid,CenterC,Cs}/[R, OutRow]>>(
+        maplist({Grid,CenterC,R}/[C, V]>>(
             ( C =:= CenterC -> arc_grid_at(Grid, R, C, V) ; V = 0 )
         ), Cs, OutRow)
     ), Rs, Result).
@@ -1913,8 +1913,8 @@ arc_transform(fill_column_downward, Grid, Result) :-
         findall(R2, member(R2-C2-_, Sources), ColRs),
         length(ColRs, L2), L2 =< 1
     )),
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,Sources}/[R, OutRow]>>(
+        maplist({R,Sources}/[C, OutV]>>(
             ( member(SR-C-V, Sources), SR =< R ->
                 OutV = V
             ;
@@ -1937,8 +1937,8 @@ arc_transform(gravity_1_to_bottom, Grid, Result) :-
     OneCells \= [],
     findall(C, member(_-C, OneCells), OneCols0),
     sort(OneCols0, OneCols),
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,NR,Cs,OneCols}/[R, OutRow]>>(
+        maplist({Grid,NR,R,OneCols}/[C, OutV]>>(
             ( memberchk(C, OneCols), R =:= NR ->
                 OutV = 1
             ; arc_grid_at(Grid, R, C, InV),
@@ -1966,8 +1966,8 @@ arc_transform(recolor_multi_cell_comps_to_8, Grid, Result) :-
     findall(R-C, (member(component(_, Cells), NonBgComps),
                   length(Cells, L), L > 1,
                   member(R-C, Cells)), EightCells),
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,EightCells}/[R, OutRow]>>(
+        maplist({Grid,R,EightCells}/[C, OutV]>>(
             ( memberchk(R-C, EightCells) -> OutV = 8
             ; arc_grid_at(Grid, R, C, OutV) )
         ), Cs, OutRow)
@@ -2006,8 +2006,8 @@ arc_transform(trail_4_shift_down, Grid, Result) :-
     RM < NR,
     NewRM is RM + 1,
     P is CM mod 2,
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,RM,CM,MV,NewRM,P}/[R, OutRow]>>(
+        maplist({R,RM,CM,MV,NewRM,P}/[C, OutV]>>(
             ( R =:= NewRM, C =:= CM -> OutV = MV
             ; R =< RM, C mod 2 =:= P -> OutV = 4
             ; OutV = 0 )
@@ -2029,7 +2029,7 @@ arc_transform(tile_3v_reflect_h, Grid, Result) :-
     numlist(1, NROut, OutRs),
     numlist(1, NCOut, OutCs),
     % Determine InR based on which vertical block OR falls in.
-    maplist([OR, OutRow]>>(
+    maplist({Grid,NR,NC,OutCs}/[OR, OutRow]>>(
         BlockId is (OR - 1) // NR,
         PosInBlock is (OR - 1) mod NR,
         ( BlockId =:= 1 ->
@@ -2037,7 +2037,7 @@ arc_transform(tile_3v_reflect_h, Grid, Result) :-
         ;
             InR is NR - PosInBlock
         ),
-        maplist([OC, V]>>(
+        maplist({Grid,NC,InR}/[OC, V]>>(
             ( OC =< NC ->
                 InC is NC - OC + 1,
                 arc_grid_at(Grid, InR, InC, V)
@@ -2058,11 +2058,11 @@ arc_transform(extend_period_h, Grid, Result) :-
     NC >= 2,
     NCOut is NC * 2,
     numlist(1, NR, Rs),
-    maplist([R, OutRow]>>(
+    maplist({Grid,NC,NCOut}/[R, OutRow]>>(
         nth1(R, Grid, InRow),
         arc_row_period(InRow, NC, Period),
         numlist(1, NCOut, OutCs),
-        maplist([OC, V]>>(
+        maplist({InRow,Period}/[OC, V]>>(
             Idx is (OC - 1) mod Period,
             nth0(Idx, InRow, V)
         ), OutCs, OutRow)
@@ -2104,9 +2104,9 @@ arc_transform(scale_up_by_count, Grid, Result) :-
     NCOut is NC * N, NCOut =< 30,
     numlist(1, NROut, OutRs),
     numlist(1, NCOut, OutCs),
-    maplist([OR, OutRow]>>(
+    maplist({Grid,N,OutCs}/[OR, OutRow]>>(
         BR is (OR - 1) // N + 1,
-        maplist([OC, V]>>(
+        maplist({Grid,N,BR}/[OC, V]>>(
             BC is (OC - 1) // N + 1,
             arc_grid_at(Grid, BR, BC, V)
         ), OutCs, OutRow)
@@ -2127,8 +2127,8 @@ arc_transform(recolor_even_cols_to_4, Grid, Result) :-
     findall(1, (member(C, Cs), C mod 2 =:= 1, member(R, Rs),
                 arc_grid_at(Grid, R, C, V), V \= 0), OddNZ),
     OddNZ \= [],
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs}/[R, OutRow]>>(
+        maplist({Grid,R}/[C, OutV]>>(
             arc_grid_at(Grid, R, C, InV),
             ( InV \= 0, C mod 2 =:= 0 -> OutV = 4 ; OutV = InV )
         ), Cs, OutRow)
@@ -2160,7 +2160,7 @@ arc_transform(reflect_top_rows_to_bottom, Grid, Result) :-
     BottomStart is NR - N + 1,
     findall(Row, (member(R, NonZeroRows), nth1(R, Grid, Row)), TopRowsList),
     reverse(TopRowsList, RevTopRows),
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs,N,BottomStart,RevTopRows}/[R, OutRow]>>(
         ( R =< N ->
             nth1(R, Grid, OutRow)
         ; R >= BottomStart ->
@@ -2194,17 +2194,17 @@ arc_transform(color_pyramid_from_2s, Grid, Result) :-
     findall(V, (member(R, Rs), member(C, Cs),
                 arc_grid_at(Grid, R, C, V), V \= 0), AllVals),
     sort(AllVals, [2]),
-    maplist([R, OutRow]>>(
+    maplist({NC,Cs,R2,L}/[R, OutRow]>>(
         D is R - R2,
         ( D =:= 0 ->
-            maplist([C, V]>>( ( C =< L -> V = 2 ; V = 0 ) ), Cs, OutRow)
+            maplist({L}/[C, V]>>( ( C =< L -> V = 2 ; V = 0 ) ), Cs, OutRow)
         ; D < 0 ->
             Count is L + abs(D),
-            maplist([C, V]>>( ( C =< Count, C =< NC -> V = 3 ; V = 0 ) ), Cs, OutRow)
+            maplist({NC,Count}/[C, V]>>( ( C =< Count, C =< NC -> V = 3 ; V = 0 ) ), Cs, OutRow)
         ;
             Count is L - D,
             ( Count > 0 ->
-                maplist([C, V]>>( ( C =< Count -> V = 1 ; V = 0 ) ), Cs, OutRow)
+                maplist({Count}/[C, V]>>( ( C =< Count -> V = 1 ; V = 0 ) ), Cs, OutRow)
             ;
                 maplist([_C, V]>>(V = 0), Cs, OutRow)
             )
@@ -2237,8 +2237,8 @@ arc_transform(bounce_from_top_row, Grid, Result) :-
             )
         )
     ), BounceCells),
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,BounceCells}/[R, OutRow]>>(
+        maplist({R,BounceCells}/[C, OutV]>>(
             ( memberchk(R-C-OutV, BounceCells) -> true ; OutV = 0 )
         ), Cs, OutRow)
     ), Rs, Result).
@@ -2274,8 +2274,8 @@ arc_transform(fill_rect_between_4s, Grid, Result) :-
         R > R1, R < R2, C > C1, C < C2
     ), InteriorCells),
     InteriorCells \= [],
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,InteriorCells}/[R, OutRow]>>(
+        maplist({Grid,R,InteriorCells}/[C, OutV]>>(
             ( memberchk(R-C, InteriorCells) -> OutV = 2
             ; arc_grid_at(Grid, R, C, OutV) )
         ), Cs, OutRow)
@@ -2313,8 +2313,8 @@ arc_transform(generate_vertical_stripes_from_corner, Grid, Result) :-
     findall(GC, (member(GC-GIdx, GapPairs), GIdx mod 2 =:= 1), Row1Gaps),
     findall(GC, (member(GC-GIdx, GapPairs), GIdx mod 2 =:= 0), RowNGaps),
     % Build the output grid.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({NR,Cs,V,VCols,Row1Gaps,RowNGaps}/[R, OutRow]>>(
+        maplist({NR,R,V,VCols,Row1Gaps,RowNGaps}/[C, OutV]>>(
             % V-columns filled with V for every row.
             ( memberchk(C, VCols) -> OutV = V
             % Row 1 odd-indexed gaps get 5.
@@ -2346,10 +2346,10 @@ arc_transform(bounce_up_single_trace, Grid, Result) :-
     % Bounce period spans 2*(NC-1) rows.
     Period is 2 * (NC - 1),
     % Build the output grid: V at the bounce position, 0 elsewhere.
-    maplist([R, OutRow]>>(
+    maplist({NR,NC,Cs,V,Period}/[R, OutRow]>>(
         Phase is (NR - R) mod Period,
         Pos is NC - abs(NC - 1 - Phase),
-        maplist([C, OutV]>>(
+        maplist({V,Pos}/[C, OutV]>>(
             ( C =:= Pos -> OutV = V ; OutV = 0 )
         ), Cs, OutRow)
     ), Rs, Result).
@@ -2375,10 +2375,10 @@ arc_transform(bounce_single_cell_upward, Grid, Result) :-
     % Bounce period spans 2*(NC-1) rows.
     Period is 2 * (NC - 1),
     % Build the output grid: V at bounce position, 8 everywhere else.
-    maplist([R, OutRow]>>(
+    maplist({NR,NC,Cs,V,Period}/[R, OutRow]>>(
         Phase is (NR - R) mod Period,
         Pos is NC - abs(NC - 1 - Phase),
-        maplist([C, OutV]>>(
+        maplist({V,Pos}/[C, OutV]>>(
             ( C =:= Pos -> OutV = V ; OutV = 8 )
         ), Cs, OutRow)
     ), Rs, Result).
@@ -2430,8 +2430,8 @@ arc_transform(connect_pairs_in_shared_row_or_col, Grid, Result) :-
     append([Positions, HorizCells, VertCells], AllCells0),
     sort(AllCells0, AllCells),
     % Build the output grid.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,TheColor,AllCells}/[R, OutRow]>>(
+        maplist({R,TheColor,AllCells}/[C, OutV]>>(
             ( memberchk(R-C, AllCells) -> OutV = TheColor ; OutV = 0 )
         ), Cs, OutRow)
     ), Rs, Result).
@@ -2475,8 +2475,8 @@ arc_transform(cross_at_midpoint_of_pair, Grid, Result) :-
         CR >= 1, CR =< NR, CC >= 1, CC =< NC
     ), CrossCells),
     % Build the output grid.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,V,R1,C1,R2,C2,CrossCells}/[R, OutRow]>>(
+        maplist({R,V,R1,C1,R2,C2,CrossCells}/[C, OutV]>>(
             % Keep the original cells at their values.
             ( R =:= R1, C =:= C1 -> OutV = V
             ; R =:= R2, C =:= C2 -> OutV = V
@@ -2514,8 +2514,8 @@ arc_transform(two_cell_alternating_stripes, Grid, Result) :-
             C is C1 + K * DeltaC,
             ( K mod 2 =:= 0 -> VC = V1 ; VC = V2 )
         ), StripeList),
-        maplist([R, OutRow]>>(
-            maplist([C, OutV]>>(
+        maplist({Cs,StripeList}/[R, OutRow]>>(
+            maplist({StripeList}/[C, OutV]>>(
                 ( member(C-FV, StripeList) -> OutV = FV ; OutV = 0 )
             ), Cs, OutRow)
         ), Rs, Result)
@@ -2528,9 +2528,9 @@ arc_transform(two_cell_alternating_stripes, Grid, Result) :-
             R is R1 + K * DeltaR,
             ( K mod 2 =:= 0 -> VR = V1 ; VR = V2 )
         ), StripeList),
-        maplist([R, OutRow]>>(
+        maplist({Cs,StripeList}/[R, OutRow]>>(
             ( member(R-FV, StripeList) ->
-                maplist([_C, OutV]>>( OutV = FV ), Cs, OutRow)
+                maplist({FV}/[_C, OutV]>>( OutV = FV ), Cs, OutRow)
             ;
                 maplist([_C, OutV]>>( OutV = 0 ), Cs, OutRow)
             )
@@ -2571,8 +2571,8 @@ arc_transform(align_groups_to_color_1_rows, Grid, Result) :-
         NewR >= 1, NewR =< NR
     ), ShiftedCells),
     % Build the output grid.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,ShiftedCells}/[R, OutRow]>>(
+        maplist({R,ShiftedCells}/[C, OutV]>>(
             ( member(R-C-FV, ShiftedCells) -> OutV = FV ; OutV = 0 )
         ), Cs, OutRow)
     ), Rs, Result).
@@ -2597,8 +2597,8 @@ arc_transform(count_cells_to_canonical_3x3, Grid, Result) :-
     % Canonical output positions for N cells.
     canonical_3x3_layout(N, Layout),
     % Build the output: 2 at canonical positions, 0 elsewhere.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,Layout}/[R, OutRow]>>(
+        maplist({R,Layout}/[C, OutV]>>(
             ( memberchk(R-C, Layout) -> OutV = 2 ; OutV = 0 )
         ), Cs, OutRow)
     ), Rs, Result).
@@ -2634,8 +2634,8 @@ arc_transform(diagonal_neighbors_from_single_2, Grid, Result) :-
         NR2 >= 1, NR2 =< NR, NC2 >= 1, NC2 =< NC
     ), Neighbors),
     % Build the output grid.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,Neighbors}/[R, OutRow]>>(
+        maplist({R,Neighbors}/[C, OutV]>>(
             ( member(R-C-FV, Neighbors) -> OutV = FV ; OutV = 0 )
         ), Cs, OutRow)
     ), Rs, Result).
@@ -2663,9 +2663,9 @@ arc_transform(scale_up_by_color_count, Grid, Result) :-
     NCout is NC * Scale,
     numlist(1, NRout, ORs), numlist(1, NCout, OCs),
     % Build output: each output cell maps to the corresponding input cell.
-    maplist([OR, OutRow]>>(
+    maplist({Grid,Scale,OCs}/[OR, OutRow]>>(
         R is (OR - 1) // Scale + 1,
-        maplist([OC, OutV]>>(
+        maplist({Grid,R,Scale}/[OC, OutV]>>(
             C is (OC - 1) // Scale + 1,
             arc_grid_at(Grid, R, C, OutV)
         ), OCs, OutRow)
@@ -2714,8 +2714,8 @@ arc_transform(expand_cross_pattern, Grid, Result) :-
     append([HaloCells, Centers], AllExpanded0),
     sort(AllExpanded0, AllExpanded),
     % Build the output grid.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,AllExpanded}/[R, OutRow]>>(
+        maplist({R,AllExpanded}/[C, OutV]>>(
             ( member(R-C-FV, AllExpanded) -> OutV = FV ; OutV = 0 )
         ), Cs, OutRow)
     ), Rs, Result).
@@ -2754,8 +2754,8 @@ arc_transform(surround_1_ortho_7_and_2_diag_4, Grid, Result) :-
     ), Diag4Pos0),
     sort(Diag4Pos0, Diag4Pos),
     % Build the output grid with priority: original > ortho-7 > diag-4 > 0.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,Ortho7Pos,Diag4Pos}/[R, OutRow]>>(
+        maplist({Grid,R,Ortho7Pos,Diag4Pos}/[C, OutV]>>(
             ( arc_grid_at(Grid, R, C, OV), OV \= 0 -> OutV = OV
             ; memberchk(R-C, Ortho7Pos) -> OutV = 7
             ; memberchk(R-C, Diag4Pos) -> OutV = 4
@@ -2799,8 +2799,8 @@ arc_transform(surround_5_with_cross_and_diag5, Grid, Result) :-
     ), OrthCells0),
     sort(OrthCells0, OrthCells),
     % Build output: 5 at DiagCells, 1 at OrthCells, 0 elsewhere (center 5 becomes 0).
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,DiagCells,OrthCells}/[R, OutRow]>>(
+        maplist({R,DiagCells,OrthCells}/[C, OutV]>>(
             ( memberchk(R-C, DiagCells) -> OutV = 5
             ; memberchk(R-C, OrthCells) -> OutV = 1
             ; OutV = 0 )
@@ -2848,8 +2848,8 @@ arc_transform(reflect_2x2_to_corners, Grid, Result) :-
     BLR1 is BR1 + 1, BLR2 is min(NR, BR1 + 2),
     % Bottom-right corner block: rows BLR1..BLR2, cols TRC1..TRC2. Value = VUL.
     % Build output: corner blocks, center block, zeros elsewhere.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,BR,BC,BR1,BC1,VUL,VUR,VLL,VLR,TLR1,TLR2,TLC1,TLC2,TRC1,TRC2,BLR1,BLR2}/[R, OutRow]>>(
+        maplist({Grid,R,BR,BC,BR1,BC1,VUL,VUR,VLL,VLR,TLR1,TLR2,TLC1,TLC2,TRC1,TRC2,BLR1,BLR2}/[C, OutV]>>(
             ( R >= BR, R =< BR1, C >= BC, C =< BC1 ->
                 arc_grid_at(Grid, R, C, OutV)  % keep original center block
             ; R >= TLR1, R =< TLR2, C >= TLC1, C =< TLC2 ->
@@ -2899,8 +2899,8 @@ arc_transform(extend_right_then_down_to_corner, Grid, Result) :-
     % Build down-fill lookup: CR-StopR-V.
     findall(CR-StopR-V, member(CR-_-V-StopR, CellsData), DownMap),
     % Build output grid.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({NC,Cs,RightMap,DownMap}/[R, OutRow]>>(
+        maplist({NC,R,RightMap,DownMap}/[C, OutV]>>(
             ( memberchk(R-SC2-FV, RightMap), C >= SC2 ->
                 OutV = FV  % right fill
             ; C =:= NC,
@@ -2936,8 +2936,8 @@ arc_transform(extend_right_alternating_with_5, Grid, Result) :-
     % Build cell map: R → (StartCol, V).
     findall(R-SC-V, member(R-SC-V, Cells), CellMap),
     % Build output grid.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,CellMap}/[R, OutRow]>>(
+        maplist({R,CellMap}/[C, OutV]>>(
             ( memberchk(R-SC2-FV, CellMap), C >= SC2 ->
                 Offset is C - SC2,
                 ( Offset mod 2 =:= 0 -> OutV = FV ; OutV = 5 )
@@ -3002,8 +3002,8 @@ arc_transform(extend_2x2_blocks_diagonal, Grid, Result) :-
     % Merge original cells with extensions.
     append([Cells, Ext1, Ext2], AllCells),
     % Build output grid.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,AllCells}/[R, OutRow]>>(
+        maplist({R,AllCells}/[C, OutV]>>(
             ( member(R-C-FV, AllCells) -> OutV = FV ; OutV = 0 )
         ), Cs, OutRow)
     ), Rs, Result).
@@ -3042,8 +3042,8 @@ arc_transform(fill_bbox_of_color_pairs, Grid, Result) :-
         min_list(Cs2, MinC), max_list(Cs2, MaxC)
     ), BBoxes),
     % Build result: for each cell check if it falls inside any bbox.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,BBoxes}/[R, OutRow]>>(
+        maplist({R,BBoxes}/[C, OutV]>>(
             % Find any bbox containing (R,C).
             ( member(MinR2-MinC2-MaxR2-MaxC2-Col2, BBoxes),
               R >= MinR2, R =< MaxR2, C >= MinC2, C =< MaxC2 ->
@@ -3083,8 +3083,8 @@ arc_transform(expand_5_to_3x3_ones, Grid, Result) :-
     % Remove duplicates.
     sort(ExpCells0, ExpCells),
     % Build output grid: 1 inside expansion, 0 elsewhere.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,ExpCells}/[R, OutRow]>>(
+        maplist({R,ExpCells}/[C, OutV]>>(
             ( memberchk(R-C, ExpCells) -> OutV = 1 ; OutV = 0 )
         ), Cs, OutRow)
     ), Rs, Result).
@@ -3112,19 +3112,19 @@ arc_transform(halve_grid_by_two_cells, Grid, Result) :-
     R1 =< Mid,
     R2 > Mid,
     % Build output: each half filled with its color.
-    maplist([R, OutRow]>>(
+    maplist({NR,NC,Mid,Cs,R1,V1,R2,V2}/[R, OutRow]>>(
         ( R =< Mid ->
             % Top half: full fill at row 1 or R1; endpoints elsewhere.
             ( R =:= 1 ; R =:= R1 ->
-                maplist([_C, OutV]>>(OutV = V1), Cs, OutRow)
-            ;   maplist([C, OutV]>>(
+                maplist({V1}/[_C, OutV]>>(OutV = V1), Cs, OutRow)
+            ;   maplist({NC,V1}/[C, OutV]>>(
                     ( C =:= 1 ; C =:= NC -> OutV = V1 ; OutV = 0 )
                 ), Cs, OutRow)
             )
         ;   % Bottom half: full fill at R2 or NR; endpoints elsewhere.
             ( R =:= R2 ; R =:= NR ->
-                maplist([_C, OutV]>>(OutV = V2), Cs, OutRow)
-            ;   maplist([C, OutV]>>(
+                maplist({V2}/[_C, OutV]>>(OutV = V2), Cs, OutRow)
+            ;   maplist({NC,V2}/[C, OutV]>>(
                     ( C =:= 1 ; C =:= NC -> OutV = V2 ; OutV = 0 )
                 ), Cs, OutRow)
             )
@@ -3201,8 +3201,8 @@ arc_transform(extend_diagonals_from_2x2, Grid, Result) :-
     findall(R-C, (member(R-C, Positions) ; member(R-C, ExtCells)), AllPosList0),
     sort(AllPosList0, AllPosList),
     % Build result grid.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,TheColor,AllPosList}/[R, OutRow]>>(
+        maplist({R,TheColor,AllPosList}/[C, OutV]>>(
             ( memberchk(R-C, AllPosList) -> OutV = TheColor ; OutV = 0 )
         ), Cs, OutRow)
     ), Rs, Result).
@@ -3245,12 +3245,12 @@ arc_transform(fill_row_or_col_by_2, Grid, Result) :-
 % Length equality confirms no row has two different colors.
     length(RowsFilled, NRF), length(RowsFilledSet, NRF),
 % Produce each output row.
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs,ColFillsSet,RowFills}/[R, OutRow]>>(
 % If this row has a designated fill color, flood the entire row.
         ( member(R-FV, RowFills) ->
-            maplist([_C, OutV]>>(OutV = FV), Cs, OutRow)
+            maplist({FV}/[_C, OutV]>>(OutV = FV), Cs, OutRow)
 % Otherwise apply column fills at 2-designated columns.
-        ;   maplist([C, OutV]>>(
+        ;   maplist({Grid,R,ColFillsSet}/[C, OutV]>>(
 % Column in the fill set gets value 2.
                 ( memberchk(C, ColFillsSet) -> OutV = 2
 % All other columns keep their original value.
@@ -3281,7 +3281,7 @@ arc_transform(fill_row_span_with_cell_color, Grid, Result) :-
 % At least one row must be fillable.
     FillRows \= [],
 % Produce each output row.
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs}/[R, OutRow]>>(
 % Collect non-zero (col, color) pairs in this row.
         findall(C-V, (member(C, Cs), arc_grid_at(Grid, R, C, V), V \= 0), Cells),
 % Find unique colors in this row.
@@ -3295,7 +3295,7 @@ arc_transform(fill_row_span_with_cell_color, Grid, Result) :-
             min_list(FVCols, Cmin), max_list(FVCols, Cmax)
         ), Intervals),
 % Apply: for each column, check if it falls inside any fill interval.
-        maplist([C, OutV]>>(
+        maplist({Grid,R,Intervals}/[C, OutV]>>(
             ( member(Cmin-Cmax-FV2, Intervals), C >= Cmin, C =< Cmax ->
                 OutV = FV2
 % Columns outside all intervals keep their original value.
@@ -3331,13 +3331,13 @@ arc_transform(fill_row_if_endpoints_match, Grid, Result) :-
     ), NonEmptyCells),
     NonEmptyCells \= [],
 % Produce each output row.
-    maplist([R, OutRow]>>(
+    maplist({Grid,NC,Cs}/[R, OutRow]>>(
 % Read the left and right endpoint values for this row.
         arc_grid_at(Grid, R, 1, LV),
         arc_grid_at(Grid, R, NC, RV),
 % When both endpoints carry the same non-zero color, fill the entire row.
         ( LV \= 0, LV =:= RV ->
-            maplist([_C, OutV]>>(OutV = LV), Cs, OutRow)
+            maplist({LV}/[_C, OutV]>>(OutV = LV), Cs, OutRow)
 % All other rows (different colors or empty) pass through unchanged.
         ;   nth1(R, Grid, OutRow)
         )
@@ -3381,13 +3381,13 @@ arc_transform(fill_row_halves_midpoint_5, Grid, Result) :-
 % Compute the midpoint column index.
     Mid is (NC + 1) // 2,
 % Produce each output row.
-    maplist([R, OutRow]>>(
+    maplist({Grid,NC,Cs,Mid}/[R, OutRow]>>(
 % Read this row's left and right endpoint colors.
         arc_grid_at(Grid, R, 1, CA),
         arc_grid_at(Grid, R, NC, CB),
 % Non-empty rows get the halves-plus-midpoint pattern.
         ( CA \= 0 ->
-            maplist([C, OutV]>>(
+            maplist({Mid,CA,CB}/[C, OutV]>>(
 % Left half (cols 1 to Mid-1) gets color A.
                 ( C < Mid -> OutV = CA
 % Midpoint column gets color 5.
@@ -3441,8 +3441,8 @@ arc_transform(rank_5_cols_by_start_row, Grid, Result) :-
     findall(1, (member(_-Rank, ColRankMap), Rank =< 9), RankChecks),
     length(ColRankMap, NSP), length(RankChecks, NSP),
 % Produce each output row.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,ColRankMap}/[R, OutRow]>>(
+        maplist({Grid,R,ColRankMap}/[C, OutV]>>(
             arc_grid_at(Grid, R, C, InV),
 % Non-zero (5) cells get replaced by their column's rank color.
             ( InV =:= 5 ->
@@ -3495,8 +3495,8 @@ arc_transform(replace_3_with_nearest_rail, Grid, Result) :-
                 arc_grid_at(Grid, R, C, 3)), ThreeCells),
     ThreeCells \= [],
 % Produce each output row.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,DistMode,Rail1Pos,Rail1Color,Rail2Pos,Rail2Color}/[R, OutRow]>>(
+        maplist({Grid,R,DistMode,Rail1Pos,Rail1Color,Rail2Pos,Rail2Color}/[C, OutV]>>(
             arc_grid_at(Grid, R, C, InV),
 % Color 3 cells: replace with the color of the closer rail.
             ( InV =:= 3 ->
@@ -3562,8 +3562,8 @@ arc_transform(connect_pairs_linear, Grid, Result) :-
     sort(PosList, PosSorted),
     length(PosList, NP), length(PosSorted, NP),
 % Produce each output row: path cells override original value.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,AllPathCells}/[R, OutRow]>>(
+        maplist({R,AllPathCells}/[C, OutV]>>(
 % If this position is on a path, use the path's color.
             ( member(R-C-FV, AllPathCells) -> OutV = FV
 % Otherwise the cell is zero.
@@ -3608,13 +3608,13 @@ arc_transform(stamp_row1_pattern_as_2, Grid, Result) :-
                 arc_grid_at(Grid, R, C, V), V \= 0, V \= 5), Others),
     Others = [],
 % Build the output grid row by row.
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs,TemplCols,MarkerRows}/[R, OutRow]>>(
 % Row 1 (template) is copied unchanged to the output.
         ( R =:= 1 ->
             nth1(1, Grid, OutRow)
 % Marker rows receive 2s at template positions and keep the marker 5.
         ; memberchk(R-MC3, MarkerRows) ->
-            maplist([C, OutV]>>(
+            maplist({TemplCols,MC3}/[C, OutV]>>(
 % Template columns become 2.
                 ( memberchk(C, TemplCols) -> OutV = 2
 % The marker column keeps its 5.
@@ -3653,8 +3653,8 @@ arc_transform(binary_and_halves_at_5col, Grid, Result) :-
     forall((member(R, Rs), member(C, LCols)),
            (arc_grid_at(Grid, R, C, V), (V =:= 0 ; V =:= 1))),
 % AND operation: 2 where both halves are non-zero, else 0.
-    maplist([R, OutRow]>>(
-        maplist([J, OutV]>>(
+    maplist({Grid,SepCol,LCols}/[R, OutRow]>>(
+        maplist({Grid,R,SepCol}/[J, OutV]>>(
 % Read the left half cell.
             arc_grid_at(Grid, R, J, LV),
 % Mirror column in the right half.
@@ -3722,8 +3722,8 @@ arc_transform(count_per_8subcell_gt1, Grid, Result) :-
     RowBands = [RowsBand1, RowsBand2, RowsBand3],
     ColBands = [ColsBand1, ColsBand2, ColsBand3],
 % For each of the nine sub-cells, count non-zero non-8 cells.
-    maplist([RowBand, OutRow]>>(
-        maplist([ColBand, OutV]>>(
+    maplist({Grid,ColBands}/[RowBand, OutRow]>>(
+        maplist({Grid,RowBand}/[ColBand, OutV]>>(
 % Count cells that are non-zero and not the separator value 8.
             findall(1, (
                 member(R, RowBand), member(C, ColBand),
@@ -3767,7 +3767,7 @@ arc_transform(fill_two_sections_with_rotations, Grid, Result) :-
 % 180 degree: reverse the row list then reverse each row.
     R180_1 = [P22,P21,P20], R180_2 = [P12,P11,P10], R180_3 = [P02,P01,P00],
 % Build each output row: left | sep | 90CW | sep | 180.
-    maplist([R, OutRow]>>(
+    maplist({Row1,Row2,Row3,R90_1,R90_2,R90_3,R180_1,R180_2,R180_3}/[R, OutRow]>>(
         ( R =:= 1 ->
             PRow = Row1, R90Row = R90_1, R180Row = R180_1
         ; R =:= 2 ->
@@ -3800,7 +3800,7 @@ arc_transform(spread_row1_colors_below_5, Grid, Result) :-
     Seq = [_,_|_],
     length(Seq, NSeq),
 % Build the output.
-    maplist([R, OutRow]>>(
+    maplist({Grid,NC,Seq,NSeq}/[R, OutRow]>>(
         ( R =:= 1 ->
 % Row 1: copy unchanged.
             nth1(1, Grid, OutRow)
@@ -3879,8 +3879,8 @@ arc_transform(stamp_template_at_1_marker, Grid, Result) :-
     ), StampCells),
     sort(StampCells, StampSorted),
 % Build the output grid.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,SepCol,StampSorted}/[R, OutRow]>>(
+        maplist({Grid,R,SepCol,StampSorted}/[C, OutV]>>(
 % Left section and separator: copy original unchanged.
             ( C =< SepCol ->
                 arc_grid_at(Grid, R, C, OutV)
@@ -3951,8 +3951,8 @@ arc_transform(extend_toward_and_away_from_5row, Grid, Result) :-
     append([TwoCells, OneCells, TwoExtended, OneExtended], AllCells0),
     sort(AllCells0, AllCells),
 % Build the output grid.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,AllCells}/[R, OutRow]>>(
+        maplist({Grid,R,AllCells}/[C, OutV]>>(
             arc_grid_at(Grid, R, C, OrigV),
 % Use the merged cell list; fall back to original value (0 or 5).
             ( member(R-C-FV, AllCells) -> OutV = FV ; OutV = OrigV )
@@ -3993,10 +3993,10 @@ arc_transform(expand_single_row_staircase, Grid, Result) :-
 % Build output rows.
     numlist(1, NR, RowNums),
     numlist(1, NC, Cols),
-    maplist([K, OutRow]>>(
+    maplist({FV,Count,Cols}/[K, OutRow]>>(
 % Row K ends its filled cells at column (Count + K - 1).
         EndCol is Count + K - 1,
-        maplist([C, OutV]>>(
+        maplist({FV,EndCol}/[C, OutV]>>(
             ( C =< EndCol -> OutV = FV ; OutV = 0 )
         ), Cols, OutRow)
     ), RowNums, Result).
@@ -4041,8 +4041,8 @@ arc_transform(fill_between_8_row_col_pairs_with_3, Grid, Result) :-
     append(RowFills, ColFills, AllFills0),
     sort(AllFills0, AllFills),
 % Build output: preserve 8s, add 3s at fill positions.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,AllFills}/[R, OutRow]>>(
+        maplist({Grid,R,AllFills}/[C, OutV]>>(
             ( memberchk(R-C, AllFills) -> OutV = 3
             ; arc_grid_at(Grid, R, C, OutV)
             )
@@ -4084,9 +4084,9 @@ arc_transform(top_bot_equal_halves_nor_to_2, Grid, Result) :-
     ColorB \= 2,
 % Build output: NxC with 2 where both halves are 0.
     numlist(1, Half, OutRows),
-    maplist([RIdx, OutRow]>>(
+    maplist({Grid,Half,Cs}/[RIdx, OutRow]>>(
         RBot is Half + RIdx,
-        maplist([C, OutV]>>(
+        maplist({Grid,RIdx,RBot}/[C, OutV]>>(
             arc_grid_at(Grid, RIdx, C, TV),
             arc_grid_at(Grid, RBot, C, BV),
             ( TV =:= 0, BV =:= 0 -> OutV = 2 ; OutV = 0 )
@@ -4131,10 +4131,10 @@ arc_transform(two_halves_at_4sep_nor_to_3, Grid, Result) :-
 % Build output: NxC with 3 where both halves are 0.
     length(TopRows, OutNR),
     numlist(1, OutNR, OutIdxs),
-    maplist([Idx, OutRow]>>(
+    maplist({Grid,Cs,TopRows,BotRows}/[Idx, OutRow]>>(
         nth1(Idx, TopRows, TR),
         nth1(Idx, BotRows, BR),
-        maplist([C, OutV]>>(
+        maplist({Grid,TR,BR}/[C, OutV]>>(
             arc_grid_at(Grid, TR, C, TV),
             arc_grid_at(Grid, BR, C, BV),
             ( TV =:= 0, BV =:= 0 -> OutV = 3 ; OutV = 0 )
@@ -4179,10 +4179,10 @@ arc_transform(two_halves_at_4sep_xor_to_3, Grid, Result) :-
 % Build output: NxC with 3 where exactly one half is non-zero.
     length(TopRows, OutNR),
     numlist(1, OutNR, OutIdxs),
-    maplist([Idx, OutRow]>>(
+    maplist({Grid,Cs,TopRows,BotRows}/[Idx, OutRow]>>(
         nth1(Idx, TopRows, TR),
         nth1(Idx, BotRows, BR),
-        maplist([C, OutV]>>(
+        maplist({Grid,TR,BR}/[C, OutV]>>(
             arc_grid_at(Grid, TR, C, TV),
             arc_grid_at(Grid, BR, C, BV),
             ( (TV \= 0, BV =:= 0) ; (TV =:= 0, BV \= 0) ->
@@ -4229,10 +4229,10 @@ arc_transform(two_halves_at_4sep_or_to_3, Grid, Result) :-
 % Build output: NxC with 3 where at least one half is non-zero.
     length(TopRows, OutNR),
     numlist(1, OutNR, OutIdxs),
-    maplist([Idx, OutRow]>>(
+    maplist({Grid,Cs,TopRows,BotRows}/[Idx, OutRow]>>(
         nth1(Idx, TopRows, TR),
         nth1(Idx, BotRows, BR),
-        maplist([C, OutV]>>(
+        maplist({Grid,TR,BR}/[C, OutV]>>(
             arc_grid_at(Grid, TR, C, TV),
             arc_grid_at(Grid, BR, C, BV),
             ( (TV \= 0 ; BV \= 0) -> OutV = 3 ; OutV = 0 )
@@ -4276,8 +4276,8 @@ arc_transform(side_by_side_halves_or_to_6, Grid, Result) :-
     ColorA \= 6, ColorB \= 6,
 % Build output: NR x Half with 6 where either half is non-zero.
     numlist(1, Half, OutCols),
-    maplist([R, OutRow]>>(
-        maplist([CL, OutV]>>(
+    maplist({Grid,Half,OutCols}/[R, OutRow]>>(
+        maplist({Grid,Half,R}/[CL, OutV]>>(
             CR is Half + CL,
             arc_grid_at(Grid, R, CL, LV),
             arc_grid_at(Grid, R, CR, RV),
@@ -4322,8 +4322,8 @@ arc_transform(left_right_at_1col_sep_nor_to_8, Grid, Result) :-
     sort(RNZ, [ColorA]),
 % Build output: NR x LW with 8 where both halves are 0.
     numlist(1, LW, OutCols),
-    maplist([R, OutRow]>>(
-        maplist([CIdx, OutV]>>(
+    maplist({Grid,SepCol,OutCols}/[R, OutRow]>>(
+        maplist({Grid,R,SepCol}/[CIdx, OutV]>>(
             CL is CIdx,
             CR is SepCol + CIdx,
             arc_grid_at(Grid, R, CL, LV),
@@ -4369,8 +4369,8 @@ arc_transform(left_right_at_1col_sep_nor_to_3, Grid, Result) :-
     ColorB \= 3, ColorB \= ColorA,
 % Build output: NR x LW with 3 where both halves are 0.
     numlist(1, LW, OutCols),
-    maplist([R, OutRow]>>(
-        maplist([CIdx, OutV]>>(
+    maplist({Grid,SepCol,OutCols}/[R, OutRow]>>(
+        maplist({Grid,R,SepCol}/[CIdx, OutV]>>(
             CL is CIdx,
             CR is SepCol + CIdx,
             arc_grid_at(Grid, R, CL, LV),
@@ -4422,8 +4422,8 @@ arc_transform(place_3x3_at_2_cell_positions, Grid, Result) :-
 % Enumerate 9x9 output row and column indices.
     numlist(1, 9, Rs9), numlist(1, 9, Cs9),
 % Build each row of the 9x9 output.
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Grid,TwoCells,Cs9}/[R, OutRow]>>(
+        maplist({Grid,TwoCells,R}/[C, V]>>(
 % Determine which 3x3 super-cell (SR,SC) this output cell falls in.
             SR is (R-1)//3 + 1,
 % Determine super-cell column index.
@@ -4470,8 +4470,8 @@ arc_transform(diagonal_slide_row_up_right, Grid, Result) :-
     numlist(1, NR_out, Rs),
     numlist(1, NR_out, Cs),
 % Build each row of the square output.
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({NC,Row,NR_out,Cs}/[R, OutRow]>>(
+        maplist({NC,Row,NR_out,R}/[C, V]>>(
 % Compute source column index (0-based) in the input row.
             SrcIdx is C - NR_out + R - 1,
 % Read from input if valid, otherwise output zero.
@@ -4516,8 +4516,8 @@ arc_transform(place_4x4_blocks_at_3cell_min, Grid, Result) :-
 % Enumerate 9x9 output row and column indices.
     numlist(1, 9, Rs9), numlist(1, 9, Cs9),
 % Build the 9x9 output: 3 inside either 4x4 block, 0 everywhere else.
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({B1R,B1C,B2R,B2C,Cs9}/[R, OutRow]>>(
+        maplist({B1R,B1C,B2R,B2C,R}/[C, V]>>(
             ( R >= B1R, R =< B1R+3, C >= B1C, C =< B1C+3 -> V = 3
             ; R >= B2R, R =< B2R+3, C >= B2C, C =< B2C+3 -> V = 3
             ; V = 0
@@ -4551,8 +4551,8 @@ arc_transform(left_col_with_antidiag_2_and_bottom_4, Grid, Result) :-
 % Enumerate column indices for output.
     numlist(1, NC, Cs),
 % Build output: column 1 = ColColor, anti-diagonal = 2, bottom row = 4.
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({NR,NC,ColColor,Cs}/[R, OutRow]>>(
+        maplist({NR,NC,R,ColColor}/[C, V]>>(
             ( C =:= 1   -> V = ColColor
             ; R =:= NR  -> V = 4
             ; C =:= NC + 1 - R -> V = 2
@@ -4589,7 +4589,7 @@ arc_transform(compress_uniform_to_unique_runs, Grid, Result) :-
 % Case 2: every column contains exactly one distinct value.
     ; numlist(1, NC, ColIdxs),
 % Extract per-column value; fails if any column has multiple distinct values.
-      maplist([C, ColVal]>>(
+      maplist({Grid}/[C, ColVal]>>(
           findall(V, (member(Row, Grid), nth1(C, Row, V)), ColVals),
           sort(ColVals, [ColVal])
       ), ColIdxs, ColValList),
@@ -4650,8 +4650,8 @@ arc_transform(fill_between_1_row_col_pairs_with_8, Grid, Result) :-
     append(RowFills, ColFills, AllFills0),
     sort(AllFills0, AllFills),
 % Build output: preserve 1s, add 8s at fill positions, keep zeros otherwise.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,AllFills}/[R, OutRow]>>(
+        maplist({Grid,R,AllFills}/[C, OutV]>>(
             ( memberchk(R-C, AllFills) -> OutV = 8
             ; arc_grid_at(Grid, R, C, OutV)
             )
@@ -4685,13 +4685,13 @@ arc_transform(template_palette_at_8_cross, Grid, Result) :-
     SR1 >= 1, SR2 =< NR, SC1 >= 1, SC2 =< NC,
 % Extract the four quadrant grids.
     numlist(1, SR1, TLRows), numlist(1, SC1, TLCols),
-    maplist([R, Row]>>(maplist([C, V]>>(arc_grid_at(Grid, R, C, V)), TLCols, Row)), TLRows, TL),
+    maplist({Grid,TLCols}/[R, Row]>>(maplist({Grid,R}/[C, V]>>(arc_grid_at(Grid, R, C, V)), TLCols, Row)), TLRows, TL),
     numlist(1, SR1, TRRows), numlist(SC2, NC, TRCols),
-    maplist([R, Row]>>(maplist([C, V]>>(arc_grid_at(Grid, R, C, V)), TRCols, Row)), TRRows, TR),
+    maplist({Grid,TRCols}/[R, Row]>>(maplist({Grid,R}/[C, V]>>(arc_grid_at(Grid, R, C, V)), TRCols, Row)), TRRows, TR),
     numlist(SR2, NR, BLRows), numlist(1, SC1, BLCols),
-    maplist([R, Row]>>(maplist([C, V]>>(arc_grid_at(Grid, R, C, V)), BLCols, Row)), BLRows, BL),
+    maplist({Grid,BLCols}/[R, Row]>>(maplist({Grid,R}/[C, V]>>(arc_grid_at(Grid, R, C, V)), BLCols, Row)), BLRows, BL),
     numlist(SR2, NR, BRRows), numlist(SC2, NC, BRCols),
-    maplist([R, Row]>>(maplist([C, V]>>(arc_grid_at(Grid, R, C, V)), BRCols, Row)), BRRows, BR),
+    maplist({Grid,BRCols}/[R, Row]>>(maplist({Grid,R}/[C, V]>>(arc_grid_at(Grid, R, C, V)), BRCols, Row)), BRRows, BR),
 % Identify template (has 3s) and palette (has non-zero non-3 colors).
 % Try all four diagonal pairings: (BR,TL), (TL,BR), (BL,TR), (TR,BL).
     member(Template-Palette, [BR-TL, TL-BR, BL-TR, TR-BL]),
@@ -4711,8 +4711,8 @@ arc_transform(template_palette_at_8_cross, Grid, Result) :-
     ScaleC is TR_NC // PA_NC,
 % Build output: replace each 3 in template with palette color; 0 elsewhere.
     numlist(1, TR_NR, OutR), numlist(1, TR_NC, OutC),
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Template,Palette,ScaleR,ScaleC,OutC}/[R, OutRow]>>(
+        maplist({R,Template,Palette,ScaleR,ScaleC}/[C, V]>>(
             R0 is R - 1, C0 is C - 1,
             nth1(R, Template, TmplRow),
             nth1(C, TmplRow, TV),
@@ -4747,8 +4747,8 @@ arc_transform(four_quadrant_overlay_priority_TL, Grid, Result) :-
 % Define row/col ranges for each quadrant.
     numlist(1, 4, Qs),
 % Build the 4x4 output: each cell = first non-zero among TL, TR, BL, BR.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Qs}/[R, OutRow]>>(
+        maplist({Grid,R}/[C, OutV]>>(
 % Compute col index offset for TR (cols 6-9) and BR (cols 6-9).
             CTR is C + 5,
             CBL is C,
@@ -4802,9 +4802,9 @@ arc_transform(nine_region_key_pattern, Grid, Result) :-
     findall(MI-MJ-Reg, (
         nth1(MI, RegRowStarts, RS),
         nth1(MJ, RegColStarts, CS),
-        maplist([SR, RegRow]>>(
+        maplist({Grid,SubCs,RS,CS}/[SR, RegRow]>>(
             GR is RS + SR - 1,
-            maplist([SC, V]>>(
+            maplist({Grid,CS,GR}/[SC, V]>>(
                 GC is CS + SC - 1,
                 arc_grid_at(Grid, GR, GC, V)
             ), SubCs, RegRow)
@@ -4822,8 +4822,8 @@ arc_transform(nine_region_key_pattern, Grid, Result) :-
     )),
 % Build the 11x11 output preserving separator rows/cols.
     numlist(1, 11, Rs11), numlist(1, 11, Cs11),
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({KeyReg,Cs11}/[R, OutRow]>>(
+        maplist({KeyReg,R}/[C, OutV]>>(
             % Separator rows and cols stay 5.
             ( (R =:= 4 ; R =:= 8 ; C =:= 4 ; C =:= 8) -> OutV = 5
             % Determine which meta-row and meta-col this cell belongs to.
@@ -4933,8 +4933,8 @@ arc_transform(gravity_2_toward_8, Grid, Result) :-
     ),
     ShiftAmt >= 0,
 % Build output: shift 2-cells by (DR,DC), keep 8-cells, zero elsewhere.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Cs,TwoCells,EightCells,DR,DC}/[R, OutRow]>>(
+        maplist({R,TwoCells,EightCells,DR,DC}/[C, OutV]>>(
             ( memberchk(R-C, EightCells) -> OutV = 8
             ; NR0 is R - DR, NC0 is C - DC,
               memberchk(NR0-NC0, TwoCells) -> OutV = 2
@@ -4977,8 +4977,8 @@ arc_transform(crop_to_colored_rect_border, Grid, Result) :-
 % Output = sub-grid at the V-bordered rectangle.
     numlist(R1, R2, OutRows),
     numlist(C1, C2, OutCols),
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(arc_grid_at(Grid, R, C, OutV)), OutCols, OutRow)
+    maplist({Grid,OutCols}/[R, OutRow]>>(
+        maplist({Grid,R}/[C, OutV]>>(arc_grid_at(Grid, R, C, OutV)), OutCols, OutRow)
     ), OutRows, Result).
 
 % ---------------------------------------------------------------------------
@@ -5033,8 +5033,8 @@ arc_transform(fill_5rect_hollow_or_single_hole_with_2, Grid, Result) :-
     ), FillCells0),
     sort(FillCells0, FillCells),
 % Build output: fill designated cells with 2, preserve everything else.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,FillCells}/[R, OutRow]>>(
+        maplist({Grid,R,FillCells}/[C, OutV]>>(
             ( memberchk(R-C, FillCells) -> OutV = 2
             ; arc_grid_at(Grid, R, C, OutV)
             )
@@ -5093,8 +5093,8 @@ arc_transform(extend_rect_toward_8, Grid, Result) :-
     ),
     NR11 is NewR1+1, NR21 is NewR2-1, NC11 is NewC1+1, NC21 is NewC2-1,
 % Build output: extended rectangle with BV border and IV interior; 8 removed.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,BV,IV,NewR2,NewR1,NewC1,NewC2,NR11,NR21,NC11,NC21}/[R, OutRow]>>(
+        maplist({Grid,R,BV,IV,NewR2,NewR1,NewC1,NewC2,NR11,NR21,NC11,NC21}/[C, OutV]>>(
             ( R =:= NewR1, C >= NewC1, C =< NewC2 -> OutV = BV
             ; R =:= NewR2, C >= NewC1, C =< NewC2 -> OutV = BV
             ; C =:= NewC1, R >= NewR1, R =< NewR2 -> OutV = BV
@@ -5158,8 +5158,8 @@ arc_transform(extend_rect_toward_8, Grid, Result) :-
     ),
     NR11 is NewR1+1, NR21 is NewR2-1, NC11 is NewC1+1, NC21 is NewC2-1,
 % Build output: extended rectangle with BV border and IV interior; 8 removed.
-    maplist([R, OutRow]>>(
-        maplist([C, OutV]>>(
+    maplist({Grid,Cs,BV,IV,NewR2,NewR1,NewC1,NewC2,NR11,NR21,NC11,NC21}/[R, OutRow]>>(
+        maplist({Grid,R,BV,IV,NewR2,NewR1,NewC1,NewC2,NR11,NR21,NC11,NC21}/[C, OutV]>>(
             ( R =:= NewR1, C >= NewC1, C =< NewC2 -> OutV = BV
             ; R =:= NewR2, C >= NewC1, C =< NewC2 -> OutV = BV
             ; C =:= NewC1, R >= NewR1, R =< NewR2 -> OutV = BV
@@ -5290,10 +5290,10 @@ arc_transform(extract_unique_quadrant_at_cross, Grid, Result) :-
     TLColsN is SC - 1, numlist(1, TLColsN, TLCols),
     SCNext is SC + 1, numlist(SCNext, NC, TRCols),
 % Extract all 4 quadrants.
-    maplist([R,Row]>>(maplist([C,V]>>(arc_grid_at(Grid,R,C,V)), TLCols, Row)), TLRows, TLQ),
-    maplist([R,Row]>>(maplist([C,V]>>(arc_grid_at(Grid,R,C,V)), TRCols, Row)), TLRows, TRQ),
-    maplist([R,Row]>>(maplist([C,V]>>(arc_grid_at(Grid,R,C,V)), TLCols, Row)), BLRows, BLQ),
-    maplist([R,Row]>>(maplist([C,V]>>(arc_grid_at(Grid,R,C,V)), TRCols, Row)), BLRows, BRQ),
+    maplist({Grid,TLCols}/[R,Row]>>(maplist({Grid,R}/[C,V]>>(arc_grid_at(Grid,R,C,V)), TLCols, Row)), TLRows, TLQ),
+    maplist({Grid,TRCols}/[R,Row]>>(maplist({Grid,R}/[C,V]>>(arc_grid_at(Grid,R,C,V)), TRCols, Row)), TLRows, TRQ),
+    maplist({Grid,TLCols}/[R,Row]>>(maplist({Grid,R}/[C,V]>>(arc_grid_at(Grid,R,C,V)), TLCols, Row)), BLRows, BLQ),
+    maplist({Grid,TRCols}/[R,Row]>>(maplist({Grid,R}/[C,V]>>(arc_grid_at(Grid,R,C,V)), TRCols, Row)), BLRows, BRQ),
 % Find the quadrant with more than one distinct value (the "outlier" quadrant).
     member(Result, [TLQ,TRQ,BLQ,BRQ]),
     findall(V2, (member(Row2, Result), member(V2, Row2)), AllVals),
@@ -5380,9 +5380,9 @@ arc_transform(slide_block_in_2_directions, Grid, Result) :-
 % ERC
     sort(PaintedRaw, Painted),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Cs,BlockV,Painted}/[R, OutRow]>>(
 % ERC
-        maplist([C, OutV]>>(
+        maplist({R,BlockV,Painted}/[C, OutV]>>(
 % ERC
             ( memberchk(R-C, Painted) -> OutV = BlockV ; OutV = 0 )
 % ERC
@@ -5498,9 +5498,9 @@ arc_transform(fill_component_bbox_with_7, Grid, Result) :-
 % ERC
     FillCells \= [],
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs,FillCells}/[R, OutRow]>>(
 % ERC
-        maplist([C, OutV]>>(
+        maplist({Grid,R,FillCells}/[C, OutV]>>(
 % ERC
             ( memberchk(R-C, FillCells) -> OutV = 7
 % ERC
@@ -5548,7 +5548,7 @@ arc_transform(tile_extend_half_recolor_1_to_2, Grid, Result) :-
 % ERC
     numlist(1, NR_Out, OutRs),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,P}/[R, OutRow]>>(
 % ERC
         SrcR is (R - 1) mod P + 1,
 % ERC
@@ -5604,7 +5604,7 @@ arc_transform(count_2x2_ones_in_9x9, Grid, Result) :-
 % ERC
     numlist(1, 5, Cols),
 % ERC
-    maplist([C, V]>>( C =< N -> V = 1 ; V = 0 ), Cols, Row),
+    maplist({N}/[C, V]>>( C =< N -> V = 1 ; V = 0 ), Cols, Row),
 % ERC
     Result = [Row].
 
@@ -5652,11 +5652,11 @@ arc_transform(crop_bbox_top_left_quadrant, Grid, Result) :-
 % ERC
     numlist(1, HalfNC, OutCs),
 % ERC
-    maplist([OR, OutRow]>>(
+    maplist({Grid,MinR,MinC,OutCs}/[OR, OutRow]>>(
 % ERC
         GR is MinR + OR - 1,
 % ERC
-        maplist([OC, OV]>>(
+        maplist({Grid,MinC,GR}/[OC, OV]>>(
 % ERC
             GC is MinC + OC - 1,
 % ERC
@@ -5722,9 +5722,9 @@ arc_transform(smallest_solid_rect, Grid, Result) :-
 % ERC
     numlist(1, NCb, OutCs),
 % ERC
-    maplist([_OR, OutRow]>>(
+    maplist({FV,OutCs}/[_OR, OutRow]>>(
 % ERC
-        maplist([_OC, OutV]>>(OutV = FV), OutCs, OutRow)
+        maplist({FV}/[_OC, OutV]>>(OutV = FV), OutCs, OutRow)
 % ERC
     ), OutRs, Result).
 
@@ -5777,9 +5777,9 @@ arc_transform(extract_column_period, Grid, Result) :-
 % ERC
     numlist(1, P, OutCs),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,OutCs}/[R, OutRow]>>(
 % ERC
-        maplist([C, V]>>(arc_grid_at(Grid, R, C, V)), OutCs, OutRow)
+        maplist({Grid,R}/[C, V]>>(arc_grid_at(Grid, R, C, V)), OutCs, OutRow)
 % ERC
     ), Rs, Result).
 
@@ -5930,9 +5930,9 @@ arc_transform(read_color_grid_from_bands, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([RowBand, OutRow]>>(
+    maplist({Grid,ColBands}/[RowBand, OutRow]>>(
 % ERC
-        maplist([ColBand, Color]>>(
+        maplist({Grid,RowBand}/[ColBand, Color]>>(
 % ERC
             once(rgb_band_color(Grid, RowBand, ColBand, Color))
 % ERC
@@ -5971,11 +5971,11 @@ arc_transform(self_similar_block_pattern, Grid, Result) :-
 % ERC
     numlist(0, 2, Is),
 % ERC
-    maplist([I, PRow]>>(
+    maplist({NZCells,MinR,MinC}/[I, PRow]>>(
 % ERC
         numlist(0, 2, Js),
 % ERC
-        maplist([J, PV]>>(
+        maplist({NZCells,MinR,MinC,I}/[J, PV]>>(
 % ERC
             R1 is MinR + I*3, R2 is R1+2,
 % ERC
@@ -6001,9 +6001,9 @@ arc_transform(self_similar_block_pattern, Grid, Result) :-
 % ERC
     numlist(1, 9, OutCs),
 % ERC
-    maplist([OR, OutRow]>>(
+    maplist({Pattern,OutCs}/[OR, OutRow]>>(
 % ERC
-        maplist([OC, OV]>>(
+        maplist({Pattern,OR}/[OC, OV]>>(
 % ERC
             MI is (OR-1)//3 + 1, MJ is (OC-1)//3 + 1,
 % ERC
@@ -6086,9 +6086,9 @@ arc_transform(fill_max_count_region_5grid, Grid, Result) :-
 % ERC
     findall(RI-CI, member(MaxCount-RI-CI, CountList), MaxRegions),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Cs,DivRows,DivR1,DivR2,DivCols,DivC1,DivC2,Color,MaxRegions}/[R, OutRow]>>(
 % ERC
-        maplist([C, OV]>>(
+        maplist({R,DivRows,DivR1,DivR2,DivCols,DivC1,DivC2,Color,MaxRegions}/[C, OV]>>(
 % ERC
             ( memberchk(R, DivRows) -> OV = 5
 % ERC
@@ -6225,9 +6225,9 @@ arc_transform(hollow_solid_rects_with_8, Grid, Result) :-
 % ERC
     FillCells \= [],
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs,FillCells}/[R, OutRow]>>(
 % ERC
-        maplist([C, OV]>>(
+        maplist({Grid,FillCells,R}/[C, OV]>>(
 % ERC
             ( memberchk(R-C, FillCells) -> OV = 8
 % ERC
@@ -6260,7 +6260,7 @@ arc_transform(tile_input_to_10_rows, Grid, Result) :-
 % ERC
     numlist(1, 10, OutRs),
 % ERC
-    maplist([OR, OutRow]>>(
+    maplist({Grid,NR}/[OR, OutRow]>>(
 % ERC
         SrcR is (OR - 1) mod NR + 1,
 % ERC
@@ -6351,9 +6351,9 @@ arc_transform(remove_isolated_cells_8conn, Grid, Result) :-
 % ERC
     sort(KeptFlat, KeptCells),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Cs,Color,KeptCells}/[R, OutRow]>>(
 % ERC
-        maplist([C, OV]>>(
+        maplist({Color,KeptCells,R}/[C, OV]>>(
 % ERC
             ( memberchk(R-C, KeptCells) -> OV = Color ; OV = 0 )
 % ERC
@@ -6501,9 +6501,9 @@ arc_transform(cross_intersection_fill_4, Grid, Result) :-
 % ERC
     R_lo >= 1, R_hi =< NR, C_lo >= 1, C_hi =< NC,
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs,R_h,C_v,R_lo,R_hi,C_lo,C_hi}/[R, OutRow]>>(
 % ERC
-        maplist([C, OV]>>(
+        maplist({Grid,R,R_h,C_v,R_lo,R_hi,C_lo,C_hi}/[C, OV]>>(
 % ERC
             ( R >= R_lo, R =< R_hi, C >= C_lo, C =< C_hi,
 % ERC
@@ -6536,7 +6536,7 @@ arc_transform(extract_top_right_3x3, Grid, Result) :-
 % ERC
     numlist(1, 3, Ridxs),
 % ERC
-    maplist([RI, OutRow]>>(
+    maplist({Grid}/[RI, OutRow]>>(
 % ERC
         nth1(RI, Grid, Row),
 % ERC
@@ -6606,9 +6606,9 @@ arc_transform(beacon5_select_cluster_3x3, Grid, Result) :-
 % ERC
     numlist(MinR, MaxR, ORows), numlist(MinC, MaxC, OCols),
 % ERC
-    maplist([OR, OutRow]>>(
+    maplist({Color,Chosen,OCols}/[OR, OutRow]>>(
 % ERC
-        maplist([OC, OV]>>(
+        maplist({Color,Chosen,OR}/[OC, OV]>>(
 % ERC
             ( memberchk(OR-OC, Chosen) -> OV = Color ; OV = 0 )
 % ERC
@@ -6686,9 +6686,9 @@ arc_transform(slide_shape_to_wall_mark8, Grid, Result) :-
 % ERC
                          NR2 is R + ShiftR), NewShapeCells),
 % ERC
-        maplist([R, OutRow]>>(
+        maplist({Cs,WV,WallR,MarkR,NewShapeCells}/[R, OutRow]>>(
 % ERC
-            maplist([C, OV]>>(
+            maplist({R,WV,WallR,MarkR,NewShapeCells}/[C, OV]>>(
 % ERC
                 ( R =:= MarkR -> OV = 8
 % ERC
@@ -6754,9 +6754,9 @@ arc_transform(slide_shape_to_wall_mark8, Grid, Result) :-
 % ERC
                          NC2 is C2 + ShiftC), NewShapeCells2),
 % ERC
-        maplist([R, OutRow]>>(
+        maplist({Cs,WV2,WallC,MarkC,NewShapeCells2}/[R, OutRow]>>(
 % ERC
-            maplist([C, OV]>>(
+            maplist({R,WV2,WallC,MarkC,NewShapeCells2}/[C, OV]>>(
 % ERC
                 ( C =:= MarkC -> OV = 8
 % ERC
@@ -6886,9 +6886,9 @@ arc_transform(slide_box_to_next_3, Grid, Result) :-
 % ERC
     NR1 >= 1, NR3 =< NR, NC1 >= 1, NC3 =< NC,
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs,R1,R2,R3,C1,C2,C3,NR2,NC2,NR1,NR3,NC1,NC3}/[R, OutRow]>>(
 % ERC
-        maplist([C, OV]>>(
+        maplist({Grid,R,R1,R2,R3,C1,C2,C3,NR2,NC2,NR1,NR3,NC1,NC3}/[C, OV]>>(
 % ERC
             ( R >= NR1, R =< NR3, C >= NC1, C =< NC3 ->
 % ERC
@@ -6986,9 +6986,9 @@ arc_transform(scale_shape_into_frame, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([OR, OutRow]>>(
+    maplist({FrameV,FMinR,FMaxR,FMinC,FMaxC,IntMinR,IntMinC,ShV,ShCells,SMinR,SMinC,Scale,OutCs}/[OR, OutRow]>>(
 % ERC
-        maplist([OC, OV]>>(
+        maplist({FrameV,FMinR,FMaxR,FMinC,FMaxC,IntMinR,IntMinC,ShV,ShCells,SMinR,SMinC,Scale,OR}/[OC, OV]>>(
 % ERC
             AR is FMinR + OR - 1,
 % ERC
@@ -7063,9 +7063,9 @@ arc_transform(fill_l_shape_corner_1, Grid, Result) :-
 % ERC
     CornerCells \= [],
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs,CornerCells}/[R, OutRow]>>(
 % ERC
-        maplist([C, OV]>>(
+        maplist({Grid,R,CornerCells}/[C, OV]>>(
 % ERC
             ( memberchk(R-C, CornerCells) -> OV = 1
 % ERC
@@ -7152,9 +7152,9 @@ arc_transform(mirror_shape_across_2_indicator, Grid, Result) :-
 % ERC
     ),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Cs,ShV,ShCells,ReflCells}/[R, OutRow]>>(
 % ERC
-        maplist([C, OV]>>(
+        maplist({R,ShV,ShCells,ReflCells}/[C, OV]>>(
 % ERC
             ( memberchk(R-C, ShCells) -> OV = ShV
 % ERC
@@ -7217,9 +7217,9 @@ arc_transform(reflect_shape_in_4_quadrants, Grid, Result) :-
 % ERC
     numlist(1, OutNR, OutRs), numlist(1, OutNC, OutCs),
 % ERC
-    maplist([OR, OutRow]>>(
+    maplist({W,DivR,DivC,ShCells,OutCs}/[OR, OutRow]>>(
 % ERC
-        maplist([OC, OV]>>(
+        maplist({W,DivR,DivC,ShCells,OR}/[OC, OV]>>(
 % ERC
             ( OR < DivR -> AR = OR ; AR is OR + 1 ),
 % ERC
@@ -7279,9 +7279,9 @@ arc_transform(unique_val_surround_2, Grid, Result) :-
 % ERC
     UR > 1, UR < NR, UC > 1, UC < NC,
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Cs,UV,UR,UC}/[R, OutRow]>>(
 % ERC
-        maplist([C, OV]>>(
+        maplist({R,UV,UR,UC}/[C, OV]>>(
 % ERC
             ( R =:= UR, C =:= UC -> OV = UV
 % ERC
@@ -7338,11 +7338,11 @@ arc_transform(extract_horiz_tile_period, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs}/[R, OutRow]>>(
 % ERC
         nth1(R, Grid, Row),
 % ERC
-        maplist([C, V]>>(nth1(C, Row, V)), Cs, OutRow)
+        maplist({Row}/[C, V]>>(nth1(C, Row, V)), Cs, OutRow)
 % ERC
     ), Rs, Result).
 
@@ -7419,9 +7419,9 @@ arc_transform(connect_paired_same_value, Grid, Result) :-
 % ERC
     sort(VCells0, VCells),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Cs,HCells,VCells}/[R, OutRow]>>(
 % ERC
-        maplist([C, OV]>>(
+        maplist({R,HCells,VCells}/[C, OV]>>(
 % ERC
             ( member(R-C-VC, VCells) -> OV = VC
 % ERC
@@ -7494,11 +7494,11 @@ arc_transform(hollow_block_middle_row, Grid, Result) :-
 % ERC
     ), MiddleInfos),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs,MiddleInfos}/[R, OutRow]>>(
 % ERC
         ( once(member(R-BV-BMinC-BMaxC, MiddleInfos)) ->
 % ERC
-            maplist([C, OV]>>(
+            maplist({BV,BMinC,BMaxC}/[C, OV]>>(
 % ERC
                 ( C >= BMinC, C =< BMaxC ->
 % ERC
@@ -7614,9 +7614,9 @@ arc_transform(extend_5block_toward_markers, Grid, Result) :-
 % ERC
     sort(ExtsRaw, Exts),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Cs,FiveCells,Exts}/[R, OutRow]>>(
 % ERC
-        maplist([C, OV]>>(
+        maplist({R,FiveCells,Exts}/[C, OV]>>(
 % ERC
             ( memberchk(R-C, FiveCells) -> OV = 5
 % ERC
@@ -7666,9 +7666,9 @@ arc_transform(fill_max_zero_rect_6, Grid, Result) :-
 % ERC
     MaxA >= 4,
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs,FR1,FR2,FC1,FC2}/[R, OutRow]>>(
 % ERC
-        maplist([C, OV]>>(
+        maplist({Grid,FR1,FR2,FC1,FC2,R}/[C, OV]>>(
 % ERC
             ( R >= FR1, R =< FR2, C >= FC1, C =< FC2 -> OV = 6
 % ERC
@@ -7732,9 +7732,9 @@ arc_transform(extract_inner_shape_recolor, Grid, Result) :-
 % ERC
     numlist(IC1, IC2, OCols),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,CV,OCols}/[R, OutRow]>>(
 % ERC
-        maplist([C, OV]>>(
+        maplist({Grid,R,CV}/[C, OV]>>(
 % ERC
             ( arc_grid_at(Grid, R, C, IV), IV =\= 0, IV =\= CV -> OV = CV
 % ERC
@@ -7835,108 +7835,9 @@ arc_transform(read_color_grid_from_bands, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([RowBand, OutRow]>>(
+    maplist({Grid,ColBands}/[RowBand, OutRow]>>(
 % ERC
-        maplist([ColBand, Color]>>(
-% ERC
-            once(rgb_band_color(Grid, RowBand, ColBand, Color))
-% ERC
-        ), ColBands, OutRow)
-% ERC
-    ), RowBands, Result).
-
-% ---------------------------------------------------------------------------
-% Rule: read_color_grid_from_bands
-% Input has all-zero rows and all-zero columns that act as separators,
-% dividing the grid into rectangular blocks.  Each block is uniformly one
-% non-zero color.  Output is a 2D grid of those colors (one cell per block).
-% Task: 780d0b14.
-% ---------------------------------------------------------------------------
-% ERC
-rgb_cons_groups([], []).
-% ERC
-rgb_cons_groups([H|T], [[H|G]|Rest]) :-
-% ERC
-    rgb_span_cons(T, H, G, Rem),
-% ERC
-    rgb_cons_groups(Rem, Rest).
-
-% ERC
-rgb_span_cons([N|T], Prev, [N|G], Rem) :-
-% ERC
-    N is Prev + 1, !,
-% ERC
-    rgb_span_cons(T, N, G, Rem).
-% ERC
-rgb_span_cons(Rest, _, [], Rest).
-
-% ERC
-rgb_zero_row(Grid, NC, R) :-
-% ERC
-    numlist(1, NC, Cs),
-% ERC
-    forall(member(C, Cs), arc_grid_at(Grid, R, C, 0)).
-
-% ERC
-rgb_zero_col(Grid, NR, C) :-
-% ERC
-    numlist(1, NR, Rs),
-% ERC
-    forall(member(R, Rs), arc_grid_at(Grid, R, C, 0)).
-
-% ERC
-rgb_band_color(Grid, RowBand, ColBand, Color) :-
-% ERC
-    findall(V, (member(R, RowBand), member(C, ColBand),
-% ERC
-               arc_grid_at(Grid, R, C, V), V =\= 0), Vs),
-% ERC
-    sort(Vs, [Color]).
-
-% ERC
-arc_named_rule(read_color_grid_from_bands).
-% ERC
-arc_transform(read_color_grid_from_bands, Grid, Result) :-
-% ERC
-    arc_grid_dims(Grid, NR, NC),
-% ERC
-    NR =< 30, NC =< 30,
-% ERC
-    numlist(1, NR, Rs), numlist(1, NC, Cs),
-% ERC
-    findall(Rz, (member(Rz, Rs), rgb_zero_row(Grid, NC, Rz)), ZeroRowsDup),
-% ERC
-    sort(ZeroRowsDup, ZeroRows),
-% ERC
-    findall(Cz, (member(Cz, Cs), rgb_zero_col(Grid, NR, Cz)), ZeroColsDup),
-% ERC
-    sort(ZeroColsDup, ZeroCols),
-% ERC
-    ZeroRows \= [],
-% ERC
-    ZeroCols \= [],
-% ERC
-    subtract(Rs, ZeroRows, DataRows),
-% ERC
-    subtract(Cs, ZeroCols, DataCols),
-% ERC
-    DataRows \= [],
-% ERC
-    DataCols \= [],
-% ERC
-    once(rgb_cons_groups(DataRows, RowBands)),
-% ERC
-    once(rgb_cons_groups(DataCols, ColBands)),
-% ERC
-    length(RowBands, NROut), NROut >= 2,
-% ERC
-    length(ColBands, NCOut), NCOut >= 2,
-% ERC
-    !,
-% ERC
-    maplist([RowBand, OutRow]>>(
-% ERC
-        maplist([ColBand, Color]>>(
+        maplist({Grid,RowBand}/[ColBand, Color]>>(
 % ERC
             once(rgb_band_color(Grid, RowBand, ColBand, Color))
 % ERC
@@ -8033,9 +7934,108 @@ arc_transform(read_color_grid_from_bands, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([RowBand, OutRow]>>(
+    maplist({Grid,ColBands}/[RowBand, OutRow]>>(
 % ERC
-        maplist([ColBand, Color]>>(
+        maplist({Grid,RowBand}/[ColBand, Color]>>(
+% ERC
+            once(rgb_band_color(Grid, RowBand, ColBand, Color))
+% ERC
+        ), ColBands, OutRow)
+% ERC
+    ), RowBands, Result).
+
+% ---------------------------------------------------------------------------
+% Rule: read_color_grid_from_bands
+% Input has all-zero rows and all-zero columns that act as separators,
+% dividing the grid into rectangular blocks.  Each block is uniformly one
+% non-zero color.  Output is a 2D grid of those colors (one cell per block).
+% Task: 780d0b14.
+% ---------------------------------------------------------------------------
+% ERC
+rgb_cons_groups([], []).
+% ERC
+rgb_cons_groups([H|T], [[H|G]|Rest]) :-
+% ERC
+    rgb_span_cons(T, H, G, Rem),
+% ERC
+    rgb_cons_groups(Rem, Rest).
+
+% ERC
+rgb_span_cons([N|T], Prev, [N|G], Rem) :-
+% ERC
+    N is Prev + 1, !,
+% ERC
+    rgb_span_cons(T, N, G, Rem).
+% ERC
+rgb_span_cons(Rest, _, [], Rest).
+
+% ERC
+rgb_zero_row(Grid, NC, R) :-
+% ERC
+    numlist(1, NC, Cs),
+% ERC
+    forall(member(C, Cs), arc_grid_at(Grid, R, C, 0)).
+
+% ERC
+rgb_zero_col(Grid, NR, C) :-
+% ERC
+    numlist(1, NR, Rs),
+% ERC
+    forall(member(R, Rs), arc_grid_at(Grid, R, C, 0)).
+
+% ERC
+rgb_band_color(Grid, RowBand, ColBand, Color) :-
+% ERC
+    findall(V, (member(R, RowBand), member(C, ColBand),
+% ERC
+               arc_grid_at(Grid, R, C, V), V =\= 0), Vs),
+% ERC
+    sort(Vs, [Color]).
+
+% ERC
+arc_named_rule(read_color_grid_from_bands).
+% ERC
+arc_transform(read_color_grid_from_bands, Grid, Result) :-
+% ERC
+    arc_grid_dims(Grid, NR, NC),
+% ERC
+    NR =< 30, NC =< 30,
+% ERC
+    numlist(1, NR, Rs), numlist(1, NC, Cs),
+% ERC
+    findall(Rz, (member(Rz, Rs), rgb_zero_row(Grid, NC, Rz)), ZeroRowsDup),
+% ERC
+    sort(ZeroRowsDup, ZeroRows),
+% ERC
+    findall(Cz, (member(Cz, Cs), rgb_zero_col(Grid, NR, Cz)), ZeroColsDup),
+% ERC
+    sort(ZeroColsDup, ZeroCols),
+% ERC
+    ZeroRows \= [],
+% ERC
+    ZeroCols \= [],
+% ERC
+    subtract(Rs, ZeroRows, DataRows),
+% ERC
+    subtract(Cs, ZeroCols, DataCols),
+% ERC
+    DataRows \= [],
+% ERC
+    DataCols \= [],
+% ERC
+    once(rgb_cons_groups(DataRows, RowBands)),
+% ERC
+    once(rgb_cons_groups(DataCols, ColBands)),
+% ERC
+    length(RowBands, NROut), NROut >= 2,
+% ERC
+    length(ColBands, NCOut), NCOut >= 2,
+% ERC
+    !,
+% ERC
+    maplist({Grid,ColBands}/[RowBand, OutRow]>>(
+% ERC
+        maplist({Grid,RowBand}/[ColBand, Color]>>(
 % ERC
             once(rgb_band_color(Grid, RowBand, ColBand, Color))
 % ERC
@@ -8390,9 +8390,9 @@ arc_transform(intersect_halves_at_5, Grid, Result) :-
 % ERC
     numlist(1, HW, HCols),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,DivC,HCols}/[R, OutRow]>>(
 % ERC
-        maplist([C, V]>>(
+        maplist({Grid,DivC,R}/[C, V]>>(
 % ERC
             arc_grid_at(Grid, R, C, LV),
 % ERC
@@ -8455,7 +8455,7 @@ arc_transform(recolor_1_to_2_extend_row_period, Grid, Result) :-
 % ERC
     numlist(1, NROut, OutRs),
 % ERC
-    maplist([OutR, OutRow]>>(
+    maplist({Grid,P}/[OutR, OutRow]>>(
 % ERC
         SrcR is (OutR - 1) mod P + 1,
 % ERC
@@ -8534,9 +8534,9 @@ arc_transform(mark_l_shape_missing_corner, Grid, Result) :-
 % ERC
     Corners \= [],
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs,Corners}/[R, OutRow]>>(
 % ERC
-        maplist([C, OutV]>>(
+        maplist({Grid,R,Corners}/[C, OutV]>>(
 % ERC
             ( memberchk(R-C, Corners) -> OutV = 1
 % ERC
@@ -8579,9 +8579,9 @@ arc_build_period_pattern(Grid, NR, NC, PR, PC, Pattern) :-
 % ERC
     numlist(1, PC, PCs),
 % ERC
-    maplist([PatR, Row]>>(
+    maplist({Grid,NR,NC,PR,PC,PCs}/[PatR, Row]>>(
 % ERC
-        maplist([PatC, V]>>(
+        maplist({Grid,NR,NC,PR,PC,PatR}/[PatC, V]>>(
 % ERC
             arc_pfind_period_val(Grid, NR, NC, PR, PC, PatR, PatC, V)
 % ERC
@@ -8648,9 +8648,9 @@ arc_transform(fill_hole_in_repeating_pattern, Grid, Result) :-
 % ERC
     arc_build_period_pattern(Grid, NR, NC, PR, PC, Pattern),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs,PC,PR,Pattern}/[R, OutRow]>>(
 % ERC
-        maplist([C, OutV]>>(
+        maplist({Grid,R,PC,PR,Pattern}/[C, OutV]>>(
 % ERC
             arc_grid_at(Grid, R, C, CV),
 % ERC
@@ -8731,9 +8731,9 @@ arc_transform(fill_span_row_col_with_2, Grid, Result) :-
 % ERC
     (RowSpans \= [] ; ColSpans \= []),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,Cs,RowSpans,ColSpans}/[R, OutRow]>>(
 % ERC
-        maplist([C, OutV]>>(
+        maplist({Grid,R,RowSpans,ColSpans}/[C, OutV]>>(
 % ERC
             arc_grid_at(Grid, R, C, CV),
 % ERC
@@ -8849,9 +8849,9 @@ arc_transform(complete_4fold_symmetry, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([Row, OutRow]>>(
+    maplist({Grid,Cs,ToAdd}/[Row, OutRow]>>(
 % ERC
-        maplist([Col, OutV]>>(
+        maplist({Grid,ToAdd,Row}/[Col, OutV]>>(
 % ERC
             ( once(member(Row-Col-AddV, ToAdd)) -> OutV = AddV
 % ERC
@@ -8903,9 +8903,9 @@ arc_transform(concentric_swap_expand, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([Row, OutRow]>>(
+    maplist({Grid,Cs,Painted}/[Row, OutRow]>>(
 % ERC
-        maplist([Col, OutV]>>(
+        maplist({Grid,Painted,Row}/[Col, OutV]>>(
 % ERC
             ( once(member(Row-Col-PV2, Painted)) -> OutV = PV2
 % ERC
@@ -9081,9 +9081,9 @@ arc_transform(stamp_key_at_8_clones, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([Row, OutRow]>>(
+    maplist({Grid,Cs,KeyCells,EightCells,Stamped}/[Row, OutRow]>>(
 % ERC
-        maplist([Col, OutV]>>(
+        maplist({Grid,KeyCells,EightCells,Stamped,Row}/[Col, OutV]>>(
 % ERC
             ( once(member(Row-Col-SV2, Stamped)) -> OutV = SV2
 % ERC
@@ -9115,7 +9115,7 @@ arc_ska_bfs([], Rem, [], Rem).
 % ERC
 arc_ska_bfs([R-C|Queue], Unvis, [R-C|RestComp], FinalRem) :-
 % ERC
-    include([NR-NC]>>(
+    include({R,C}/[NR-NC]>>(
 % ERC
         ( NR is R-1, NC is C ; NR is R+1, NC is C
 % ERC
@@ -9161,9 +9161,9 @@ arc_transform(fill_periodic_holes_2d, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([Row, OutRow]>>(
+    maplist({Grid,Cs,PR,PC,PeriodMap}/[Row, OutRow]>>(
 % ERC
-        maplist([Col, OutV]>>(
+        maplist({Grid,PR,PC,PeriodMap,Row}/[Col, OutV]>>(
 % ERC
             arc_grid_at(Grid, Row, Col, CV),
 % ERC
@@ -9292,7 +9292,7 @@ arc_transform(count_separator_grid, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([_R,OutRow]>>(maplist([_C,OutV]>>(OutV = C_bg), Cs_out, OutRow)),
+    maplist({C_bg,Cs_out}/[_R,OutRow]>>(maplist({C_bg}/[_C,OutV]>>(OutV = C_bg), Cs_out, OutRow)),
 % ERC
             Rs_out, Result).
 
@@ -9333,9 +9333,9 @@ arc_transform(reduce_3x3_blocks_by_mode, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([BI,OutRow]>>(
+    maplist({Grid,Bs}/[BI,OutRow]>>(
 % ERC
-        maplist([BJ,OutV]>>(
+        maplist({Grid,BI}/[BJ,OutV]>>(
 % ERC
             R_start is (BI-1)*3+1, R_end is BI*3,
 % ERC
@@ -9395,9 +9395,9 @@ arc_transform(scale_even_cells_to_4x4_blocks, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([RO,OutRow]>>(
+    maplist({Grid,Cs_out}/[RO,OutRow]>>(
 % ERC
-        maplist([CO,OutV]>>(
+        maplist({Grid,RO}/[CO,OutV]>>(
 % ERC
             R_cell is ((RO-1) // 4 + 1) * 2,
 % ERC
@@ -9465,9 +9465,9 @@ arc_transform(gravity_to_rail, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([Row,OutRow]>>(
+    maplist({Cs,HRails,VRails,MovePairs}/[Row,OutRow]>>(
 % ERC
-        maplist([Col,OutV]>>(
+        maplist({Row,HRails,VRails,MovePairs}/[Col,OutV]>>(
 % ERC
             ( memberchk(Row-HV, HRails) -> OutV = HV
 % ERC
@@ -9665,9 +9665,9 @@ arc_transform(span_fill_separator_grid, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([Row,OutRow]>>(
+    maplist({Grid,Cs,FillCells}/[Row,OutRow]>>(
 % ERC
-        maplist([Col,OutV]>>(
+        maplist({Grid,Row,FillCells}/[Col,OutV]>>(
 % ERC
             arc_grid_at(Grid, Row, Col, InV),
 % ERC
@@ -9769,9 +9769,9 @@ arc_transform(rectangular_spiral, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([R,OutRow]>>(
+    maplist({Cs,SpCells}/[R,OutRow]>>(
 % ERC
-        maplist([C,OutV]>>(
+        maplist({SpCells,R}/[C,OutV]>>(
 % ERC
             ( memberchk(R-C, SpCells) -> OutV = 3 ; OutV = 0 )
 % ERC
@@ -9908,11 +9908,11 @@ arc_transform(most_minority_3x3_block, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([RI, OutRow]>>(
+    maplist({Grid,BestR,BestC,Idx3}/[RI, OutRow]>>(
 % ERC
         R3 is BestR + RI - 1,
 % ERC
-        maplist([CI, OutV]>>(
+        maplist({Grid,BestC,R3}/[CI, OutV]>>(
 % ERC
             C3 is BestC + CI - 1,
 % ERC
@@ -9953,9 +9953,9 @@ arc_transform(components_to_identity, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([RI, OutRow]>>(
+    maplist({NList}/[RI, OutRow]>>(
 % ERC
-        maplist([CI, OutV]>>(
+        maplist({RI}/[CI, OutV]>>(
 % ERC
             ( RI =:= CI -> OutV = 8 ; OutV = 0 )
 % ERC
@@ -10015,11 +10015,11 @@ arc_transform(pick_nonsymmetric_block, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([RI, OutRow]>>(
+    maplist({Grid,Idx3,RS}/[RI, OutRow]>>(
 % ERC
         R3 is RS + RI - 1,
 % ERC
-        maplist([CI, OutV]>>(
+        maplist({Grid,R3}/[CI, OutV]>>(
 % ERC
             arc_grid_at(Grid, R3, CI, OutV)
 % ERC
@@ -10083,9 +10083,9 @@ arc_transform(color_8s_by_quadrant, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,ATL,ATR,ABL,ABR,IR1,IC1,MidR,MidC,InnerCs}/[R, OutRow]>>(
 % ERC
-        maplist([C, OutV]>>(
+        maplist({Grid,R,ATL,ATR,ABL,ABR,IR1,IC1,MidR,MidC}/[C, OutV]>>(
 % ERC
             arc_grid_at(Grid, R, C, InV),
 % ERC
@@ -10191,9 +10191,9 @@ arc_cfg_perimeter(N, Result) :-
 % ERC
     numlist(1, 3, Idx3),
 % ERC
-    maplist([RI, Row]>>(
+    maplist({Filled,Idx3}/[RI, Row]>>(
 % ERC
-        maplist([CI, V]>>(
+        maplist({Filled,RI}/[CI, V]>>(
 % ERC
             ( memberchk(RI-CI, Filled) -> V = 8 ; V = 0 )
 % ERC
@@ -10248,11 +10248,11 @@ arc_transform(scale_shape_2x, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([OR, OutRow]>>(
+    maplist({Grid,MinR,MinC,OutCs}/[OR, OutRow]>>(
 % ERC
         SrcR is MinR + (OR-1) // 2,
 % ERC
-        maplist([OC, OutV]>>(
+        maplist({Grid,MinC,SrcR}/[OC, OutV]>>(
 % ERC
             SrcC is MinC + (OC-1) // 2,
 % ERC
@@ -10311,13 +10311,13 @@ arc_transform(template_stamp_by_half, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([OR, OutRow]>>(
+    maplist({Grid,NR,NCL,TplOff,CmOff,OutCs}/[OR, OutRow]>>(
 % ERC
         SR is (OR-1) // NR,
 % ERC
         TR is ((OR-1) mod NR) + 1,
 % ERC
-        maplist([OC, OutV]>>(
+        maplist({Grid,NCL,TplOff,CmOff,SR,TR}/[OC, OutV]>>(
 % ERC
             SC is (OC-1) // NCL,
 % ERC
@@ -10381,13 +10381,13 @@ arc_transform(template_stamp_by_half, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([OR, OutRow]>>(
+    maplist({Grid,NC,NRH,TplRowOff,CmRowOff,OutCs}/[OR, OutRow]>>(
 % ERC
         SR is (OR-1) // NRH,
 % ERC
         TR is ((OR-1) mod NRH) + 1,
 % ERC
-        maplist([OC, OutV]>>(
+        maplist({Grid,NC,TplRowOff,CmRowOff,SR,TR}/[OC, OutV]>>(
 % ERC
             SC is (OC-1) // NC,
 % ERC
@@ -10433,13 +10433,13 @@ arc_transform(tile_at_majority_positions, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([OR, OutRow]>>(
+    maplist({Grid,MajVal,Idx9}/[OR, OutRow]>>(
 % ERC
         BR is (OR-1) // 3 + 1,
 % ERC
         TR is ((OR-1) mod 3) + 1,
 % ERC
-        maplist([OC, OutV]>>(
+        maplist({Grid,MajVal,BR,TR}/[OC, OutV]>>(
 % ERC
             BC is (OC-1) // 3 + 1,
 % ERC
@@ -10507,13 +10507,13 @@ arc_transform(tile_nz_blocks, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([OR, OutRow]>>(
+    maplist({Grid,Nnz,K,IdxOut}/[OR, OutRow]>>(
 % ERC
         BR is (OR-1) // 3,
 % ERC
         TR is ((OR-1) mod 3) + 1,
 % ERC
-        maplist([OC, OutV]>>(
+        maplist({Grid,Nnz,K,BR,TR}/[OC, OutV]>>(
 % ERC
             BC is (OC-1) // 3,
 % ERC
@@ -10559,11 +10559,11 @@ arc_transform(staircase_diagonal_tile, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([OR, OutRow]>>(
+    maplist({Diag,P,IdxOut}/[OR, OutRow]>>(
 % ERC
         R0 is OR - 1,
 % ERC
-        maplist([OC, OutV]>>(
+        maplist({Diag,P,R0}/[OC, OutV]>>(
 % ERC
             C0 is OC - 1,
 % ERC
@@ -10640,11 +10640,11 @@ arc_transform(fold_corners_strip, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([OR, OutRow]>>(
+    maplist({OutCs,Triples}/[OR, OutRow]>>(
 % ERC
         FR0 is OR - 1,
 % ERC
-        maplist([OC, OutV]>>(
+        maplist({Triples,FR0}/[OC, OutV]>>(
 % ERC
             FC0 is OC - 1,
 % ERC
@@ -10697,7 +10697,7 @@ arc_transform(tile_shape_1x2, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([BR, OutRow]>>(
+    maplist({Grid,BboxCs}/[BR, OutRow]>>(
 % ERC
         findall(V, (member(BC,BboxCs), arc_grid_at(Grid,BR,BC,V)), BboxRow),
 % ERC
@@ -10800,9 +10800,9 @@ arc_transform(periodic_missing_patch, Grid, Result) :-
 % ERC
     !,
 % ERC
-    maplist([OR, OutRow]>>(
+    maplist({Grid,PR,PC,Tbl,OutCols}/[OR, OutRow]>>(
 % ERC
-        maplist([OC, OutV]>>(
+        maplist({Grid,PR,PC,Tbl,OR}/[OC, OutV]>>(
 % ERC
             arc_grid_at(Grid, OR, OC, GV),
 % ERC
@@ -10868,7 +10868,7 @@ arc_transform(halve_exact_tile_2x, Grid, Result) :-
 % ERC
       !,
 % ERC
-      maplist([RI, Row]>>(
+      maplist({Grid,HalfCs}/[RI, Row]>>(
 % ERC
           findall(V, (member(CI,HalfCs), arc_grid_at(Grid,RI,CI,V)), Row)
 % ERC
@@ -10894,7 +10894,7 @@ arc_transform(halve_exact_tile_2x, Grid, Result) :-
 % ERC
       !,
 % ERC
-      maplist([RI, Row]>>(
+      maplist({Grid,Cs}/[RI, Row]>>(
 % ERC
           findall(V, (member(CI,Cs), arc_grid_at(Grid,RI,CI,V)), Row)
 % ERC
@@ -10935,7 +10935,7 @@ arc_transform(mirror_bottom_to_top, Grid, Out) :-
 % ERC
     numlist(HalfP1, NR, BotRs),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,Cs}/[R, Row]>>(
 % ERC
         findall(V, (member(C, Cs), arc_grid_at(Grid, R, C, V)), Row)
 % ERC
@@ -10965,7 +10965,7 @@ arc_transform(pick_densest_3x3_block, Grid, Out) :-
 % ERC
         numlist(1, N, BlkIdxs),
 % ERC
-        maplist([I, Blk]>>(
+        maplist({Grid}/[I, Blk]>>(
 % ERC
             R0 is (I-1)*3 + 1, R1 is I*3,
 % ERC
@@ -10973,7 +10973,7 @@ arc_transform(pick_densest_3x3_block, Grid, Out) :-
 % ERC
             numlist(1, 3, BCols),
 % ERC
-            maplist([R, Row]>>(
+            maplist({Grid,BCols}/[R, Row]>>(
 % ERC
                 findall(V, (member(C, BCols), arc_grid_at(Grid, R, C, V)), Row)
 % ERC
@@ -10989,13 +10989,13 @@ arc_transform(pick_densest_3x3_block, Grid, Out) :-
 % ERC
         numlist(1, 3, BRs),
 % ERC
-        maplist([I, Blk]>>(
+        maplist({Grid,BRs}/[I, Blk]>>(
 % ERC
             C0 is (I-1)*3 + 1, C1 is I*3,
 % ERC
             numlist(C0, C1, BCols),
 % ERC
-            maplist([R, Row]>>(
+            maplist({Grid,BCols}/[R, Row]>>(
 % ERC
                 findall(V, (member(C, BCols), arc_grid_at(Grid, R, C, V)), Row)
 % ERC
@@ -11047,9 +11047,9 @@ arc_transform(fold_at_5_col_mirror, Grid, Out) :-
 % ERC
     numlist(1, W, LeftCs),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,NC,LeftCs}/[R, Row]>>(
 % ERC
-        maplist([C, M]>>(
+        maplist({Grid,NC,R}/[C, M]>>(
 % ERC
             arc_grid_at(Grid, R, C, LV),
 % ERC
@@ -11125,9 +11125,9 @@ arc_transform(unique_quadrant_at_zero_cross, Grid, Out) :-
 % ERC
 arc_w23_extract_rows_cols(Grid, Rows, Cols, Sub) :-
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,Cols}/[R, Row]>>(
 % ERC
-        maplist([C, V]>>(arc_grid_at(Grid, R, C, V)), Cols, Row)
+        maplist({Grid,R}/[C, V]>>(arc_grid_at(Grid, R, C, V)), Cols, Row)
 % ERC
     ), Rows, Sub).
 
@@ -11235,9 +11235,9 @@ arc_transform(overlay_sep2_three_sections, Grid, Out) :-
 % ERC
     numlist(S2P1, NC, RightCs),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,LeftCs,MidCs,RightCs}/[R, Row]>>(
 % ERC
-        maplist([LC, MC, RC, OV]>>(
+        maplist({Grid,R}/[LC, MC, RC, OV]>>(
 % ERC
             arc_grid_at(Grid, R, LC, LV),
 % ERC
@@ -11334,9 +11334,9 @@ arc_transform(expand_7line_fan_8, Grid, Out) :-
 % ERC
     numlist(1, NC, AllCs),
 % ERC
-    maplist([R, Row]>>(
+    maplist({CV,L,AllCs}/[R, Row]>>(
 % ERC
-        maplist([Co, V]>>(
+        maplist({R,CV,L}/[Co, V]>>(
 % ERC
             ( R =< L
 % ERC
@@ -11403,9 +11403,9 @@ arc_transform(mark_u_shape_bases_4, Grid, Out) :-
 % ERC
     list_to_set(MC0, MC),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,NR,Cols,MC}/[R, Row]>>(
 % ERC
-        maplist([C, Val]>>(
+        maplist({Grid,NR,R,MC}/[C, Val]>>(
 % ERC
             ( R =:= NR, memberchk(C, MC)
 % ERC
@@ -11572,7 +11572,7 @@ arc_transform(sort_rows_by_nz_right_align, Grid, Out) :-
 % ERC
     numlist(1, NR, Rows), numlist(1, NC, Cols),
 % ERC
-    maplist([R, Cnt-Vals]>>(
+    maplist({Grid,Cols}/[R, Cnt-Vals]>>(
 % ERC
         findall(V, (member(C, Cols), arc_grid_at(Grid, R, C, V), V \= 0), Vals),
 % ERC
@@ -11582,7 +11582,7 @@ arc_transform(sort_rows_by_nz_right_align, Grid, Out) :-
 % ERC
     msort(RowInfos, Sorted),
 % ERC
-    maplist([Cnt-Vals, Row]>>(
+    maplist({NC}/[Cnt-Vals, Row]>>(
 % ERC
         Pad is NC - Cnt,
 % ERC
@@ -11633,9 +11633,9 @@ arc_transform(count_2x2_blocks_to_checkerboard, Grid, Out) :-
 % ERC
     numlist(1, 3, Rows3), numlist(1, 3, Cols3),
 % ERC
-    maplist([R3, Row3]>>(
+    maplist({CkFill,Cols3}/[R3, Row3]>>(
 % ERC
-        maplist([C3, Val]>>(
+        maplist({CkFill,R3}/[C3, Val]>>(
 % ERC
             ( memberchk(R3-C3, CkFill) -> Val = 1 ; Val = 0 )
 % ERC
@@ -11651,7 +11651,7 @@ arc_w24_dedup_corners([], []).
 % ERC
 arc_w24_dedup_corners([R-C|Rest], [R-C|Acc]) :-
 % ERC
-    include([R2-C2]>>(
+    include({R,C}/[R2-C2]>>(
 % ERC
         DR is abs(R2-R), DC is abs(C2-C),
 % ERC
@@ -11684,11 +11684,11 @@ arc_transform(tile_2x_zero_to_8_by_column, Grid, Out) :-
 % ERC
     numlist(1, NR2, Rows2), numlist(1, NC2, Cols2),
 % ERC
-    maplist([R2, Row]>>(
+    maplist({Grid,NR,NC,ZeroCols,Cols2}/[R2, Row]>>(
 % ERC
         OR is ((R2-1) mod NR) + 1,
 % ERC
-        maplist([C2, Val]>>(
+        maplist({Grid,NC,OR,ZeroCols}/[C2, Val]>>(
 % ERC
             OC is ((C2-1) mod NC) + 1,
 % ERC
@@ -11725,7 +11725,7 @@ arc_transform(find_most_impure_region, Grid, [[BestColor]]) :-
 % ERC
     length(UniqueVals, NV), NV >= 2,
 % ERC
-    maplist([V, Cnt-V]>>(
+    maplist({Grid,Rows,Cols}/[V, Cnt-V]>>(
 % ERC
         findall(one, (member(R, Rows), member(C, Cols), arc_grid_at(Grid, R, C, V)), Ones),
 % ERC
@@ -11739,7 +11739,7 @@ arc_transform(find_most_impure_region, Grid, [[BestColor]]) :-
 % ERC
     findall(DC, member(_-DC, DomPairs), DomColors),
 % ERC
-    maplist([DC, ImpCnt-DC]>>(
+    maplist({Grid,Rows,Cols,ImpColor}/[DC, ImpCnt-DC]>>(
 % ERC
         findall(R, (member(R, Rows), member(C, Cols), arc_grid_at(Grid, R, C, DC)), DcRows),
 % ERC
@@ -11792,7 +11792,7 @@ arc_transform(fan_inner_value_upward, Grid, Out) :-
 % ERC
     NR1 is NR - 1,
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,NC,Cols,InL,InR,Vin,NR1}/[R, Row]>>(
 % ERC
         ( R >= NR1
 % ERC
@@ -11802,7 +11802,7 @@ arc_transform(fan_inner_value_upward, Grid, Out) :-
 % ERC
            CL is InL - K, CR is InR + K,
 % ERC
-           maplist([C, Val]>>(
+           maplist({NC,Vin,CL,CR}/[C, Val]>>(
 % ERC
                ( C =:= CL, CL >= 1, CL =< NC -> Val = Vin
 % ERC
@@ -11862,9 +11862,9 @@ arc_transform(fill_cells_plus5, Grid, Out) :-
 % ERC
     ), SepCols),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,NR,NC,AllCols,SepRows,SepCols}/[R, OutRow]>>(
 % ERC
-        maplist([C, Val]>>(
+        maplist({Grid,NR,NC,SepRows,R,SepCols}/[C, Val]>>(
 % ERC
             arc_grid_at(Grid, R, C, V0),
 % ERC
@@ -12086,9 +12086,9 @@ arc_w25_extract_3x3(Grid, Comp, Pat) :-
 % ERC
     numlist(1, 3, Range3),
 % ERC
-    maplist([DR, Row]>>(
+    maplist({Grid,Comp,MinR,MinC,Range3}/[DR, Row]>>(
 % ERC
-        maplist([DC, V]>>(
+        maplist({Grid,Comp,MinR,MinC,DR}/[DC, V]>>(
 % ERC
             ER is MinR+DR-1, EC is MinC+DC-1,
 % ERC
@@ -12135,9 +12135,9 @@ arc_transform(fill_zigzag_4, Grid, Out) :-
 % ERC
     arc_w25_zigzag_fills(Peaks, 0, NC, [], Fills),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,AllCols,Fills}/[R, OutRow]>>(
 % ERC
-        maplist([C, Val]>>(
+        maplist({Grid,Fills,R}/[C, Val]>>(
 % ERC
             arc_grid_at(Grid, R, C, V0),
 % ERC
@@ -12267,9 +12267,9 @@ arc_transform(five_column_rank, Grid, Out) :-
 % ERC
     TallCol \= ShortCol,
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({AllCols,TallCol,TallRows,ShortCol,ShortRows}/[R, OutRow]>>(
 % ERC
-        maplist([C, Val]>>(
+        maplist({R,TallCol,TallRows,ShortCol,ShortRows}/[C, Val]>>(
 % ERC
             (   C =:= TallCol, memberchk(R, TallRows) -> Val = 1
 % ERC
@@ -12312,7 +12312,7 @@ arc_transform(classify_4x4_blocks, Grid, Out) :-
 % ERC
     length(Blocks, K),
 % ERC
-    maplist([C0-C1, Type]>>(
+    maplist({Grid}/[C0-C1, Type]>>(
 % ERC
         numlist(C0, C1, BCols),
 % ERC
@@ -12332,7 +12332,7 @@ arc_transform(classify_4x4_blocks, Grid, Out) :-
 % ERC
     ), Blocks, Types),
 % ERC
-    maplist([T, Row]>>(length(Row, K), maplist(=(T), Row)), Types, Out),
+    maplist({K}/[T, Row]>>(length(Row, K), maplist(=(T), Row)), Types, Out),
 % ERC
     !.
 
@@ -12498,9 +12498,9 @@ arc_transform(eight_cross_fixed_fill, Grid, Out) :-
 % ERC
     SepCols = [SC1, SC2],
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,AllCols,SR1,SR2,SC1,SC2}/[R, OutRow]>>(
 % ERC
-        maplist([C, Val]>>(
+        maplist({Grid,SR1,SR2,SC1,SC2,R}/[C, Val]>>(
 % ERC
             arc_grid_at(Grid, R, C, V0),
 % ERC
@@ -12609,9 +12609,9 @@ arc_transform(hollow_1rect_to_6cross, Grid, Out) :-
 % ERC
     ), Centers),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,AllCols,Centers}/[R, OutRow]>>(
 % ERC
-        maplist([C, Val]>>(
+        maplist({Grid,Centers,R}/[C, Val]>>(
 % ERC
             arc_grid_at(Grid, R, C, V0),
 % ERC
@@ -12777,9 +12777,9 @@ arc_transform(container_fill_overflow, Grid, Out) :-
 % ERC
     FillCells \= [],
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,AllCols,FillCells}/[R, OutRow]>>(
 % ERC
-        maplist([C, Val]>>(
+        maplist({Grid,FillCells,R}/[C, Val]>>(
 % ERC
             arc_grid_at(Grid, R, C, V0),
 % ERC
@@ -12877,9 +12877,9 @@ arc_transform(pointer_to_anchor, Grid, Out) :-
 % ERC
     ), FillCells2),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,AllCols,PointerVal,FillCells2}/[R, OutRow]>>(
 % ERC
-        maplist([C, Val]>>(
+        maplist({Grid,R,PointerVal,FillCells2}/[C, Val]>>(
 % ERC
             arc_grid_at(Grid, R, C, V0),
 % ERC
@@ -12974,9 +12974,9 @@ arc_transform(fill_largest_zero_rect_6, Grid, Out) :-
 % ERC
     sort(0, @>=, AreaRects, [_-R1B-R2B-C1B-C2B | _]),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,AllCols,R1B,R2B,C1B,C2B}/[R, OutRow]>>(
 % ERC
-        maplist([C, Val]>>(
+        maplist({Grid,R1B,R2B,C1B,C2B,R}/[C, Val]>>(
 % ERC
             arc_grid_at(Grid, R, C, V0),
 % ERC
@@ -13102,9 +13102,9 @@ arc_transform(move_blocks_up_by_height, Grid, Out) :-
 % ERC
     ), MovedCells),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({AllCols,MovedCells}/[R, OutRow]>>(
 % ERC
-        maplist([C, Val]>>(
+        maplist({MovedCells,R}/[C, Val]>>(
 % ERC
             (   findall(MV, member(R-C-MV, MovedCells), MVs),
 % ERC
@@ -13323,9 +13323,9 @@ arc_transform(billiard_bounce, Grid, Out) :-
 % ERC
     Path \= [],
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,AllCols,Path}/[R, OutRow]>>(
 % ERC
-        maplist([C, Val]>>(
+        maplist({Grid,R,Path}/[C, Val]>>(
 % ERC
             arc_grid_at(Grid, R, C, V0),
 % ERC
@@ -13388,9 +13388,9 @@ arc_transform(crop_nonbg_bbox, Grid, Out) :-
 % ERC
     numlist(R0, R1, OutRows), numlist(C0, C1, OutCols),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,Bg,OutCols}/[R, OutRow]>>(
 % ERC
-        maplist([C, Cell]>>(
+        maplist({Grid,R,Bg}/[C, Cell]>>(
 % ERC
             arc_grid_at(Grid,R,C,Vc),
 % ERC
@@ -13443,9 +13443,9 @@ arc_transform(tile_2x_diag_mark, Grid, Out) :-
 % ERC
     numlist(1, NR2, AllRows2), numlist(1, NC2, AllCols2),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,NR,NC,NR2,NC2,AllCols2}/[R, OutRow]>>(
 % ERC
-        maplist([C, Cell]>>(
+        maplist({Grid,NR,NC,NR2,NC2,R}/[C, Cell]>>(
 % ERC
             Ro is ((R-1) mod NR) + 1, Co is ((C-1) mod NC) + 1,
 % ERC
@@ -13532,9 +13532,9 @@ arc_transform(sep_grid_propagate, Grid, Out) :-
 % ERC
     ), Markers),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,AllCols,SepRows,SepCols,RowBands,ColBands,Bg,Markers}/[R, OutRow]>>(
 % ERC
-        maplist([C, Cell]>>(
+        maplist({Grid,SepRows,SepCols,RowBands,ColBands,Bg,Markers,R}/[C, Cell]>>(
 % ERC
             (   (member(R,SepRows) ; member(C,SepCols))
 % ERC
@@ -13629,7 +13629,7 @@ arc_transform(extend_periodic_rows, Grid, Out) :-
 % ERC
     numlist(1, NC, AllCols),
 % ERC
-    maplist([Row, OutRow]>>(
+    maplist({AllCols}/[Row, OutRow]>>(
 % ERC
         (   \+((member(Cv,Row), Cv \= 0))
 % ERC
@@ -13637,7 +13637,7 @@ arc_transform(extend_periodic_rows, Grid, Out) :-
 % ERC
         ;   arc_w27_row_period(Row, P),
 % ERC
-            maplist([C, Cell]>>(
+            maplist({Row,P}/[C, Cell]>>(
 % ERC
                 Ci is ((C-1) mod P) + 1,
 % ERC
@@ -13703,7 +13703,7 @@ arc_transform(half_bottom_to_8, Grid, Out) :-
 % ERC
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
 % ERC
-    maplist([C, CEight]>>(
+    maplist({Grid,AllRows}/[C, CEight]>>(
 % ERC
         findall(R, (member(R,AllRows), arc_grid_at(Grid,R,C,V), V \= 0), ActiveRs),
 % ERC
@@ -13725,9 +13725,9 @@ arc_transform(half_bottom_to_8, Grid, Out) :-
 % ERC
     ), AllCols, EightInfos),
 % ERC
-    maplist([R, OutRow]>>(
+    maplist({Grid,AllCols,EightInfos}/[R, OutRow]>>(
 % ERC
-        maplist([C, Cell]>>(
+        maplist({Grid,R,EightInfos}/[C, Cell]>>(
 % ERC
             member(C-ES-EM, EightInfos),
 % ERC
@@ -13770,9 +13770,9 @@ arc_transform(snake_cols_to_3col, Grid, Out) :-
 % ERC
     numlist(1, 3, ThreeCols), numlist(1, 3, ThreeRows),
 % ERC
-    maplist([RowIdx, OutRow]>>(
+    maplist({Cells,ThreeCols}/[RowIdx, OutRow]>>(
 % ERC
-        maplist([ColIdx, Cell]>>(
+        maplist({Cells,RowIdx}/[ColIdx, Cell]>>(
 % ERC
             Pos is (RowIdx-1)*3 + ColIdx - 1,
 % ERC
@@ -13822,7 +13822,7 @@ arc_transform(zigzag_extend_rows, Grid, Out) :-
 % ERC
     numlist(1, OutNR, OutRowIdxs),
 % ERC
-    maplist([I, Row]>>(
+    maplist({Grid,NR,Period}/[I, Row]>>(
 % ERC
         Pos is (I-1) mod Period,
 % ERC
@@ -13881,9 +13881,9 @@ arc_transform(pick_hsym_shape, Grid, Out) :-
 % ERC
         numlist(R0,R1,BRows), numlist(C0,C1,BCols),
 % ERC
-        maplist([R, Row]>>(
+        maplist({Grid,Col,BCols}/[R, Row]>>(
 % ERC
-            maplist([C, Cell]>>(
+            maplist({Grid,R,Col}/[C, Cell]>>(
 % ERC
                 arc_grid_at(Grid,R,C,V),
 % ERC
@@ -13897,9 +13897,9 @@ arc_transform(pick_hsym_shape, Grid, Out) :-
 % ERC
     )),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,Col,BCols}/[R, Row]>>(
 % ERC
-        maplist([C, Cell]>>(
+        maplist({Grid,R,Col}/[C, Cell]>>(
 % ERC
             arc_grid_at(Grid,R,C,V),
 % ERC
@@ -13984,9 +13984,9 @@ arc_w28_frame_apply(Grid, [], NR, NC, Out) :-
 % ERC
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols}/[R, Row]>>(
 % ERC
-        maplist([C, V]>>(arc_grid_at(Grid,R,C,V)), AllCols, Row)
+        maplist({Grid,R}/[C, V]>>(arc_grid_at(Grid,R,C,V)), AllCols, Row)
 % ERC
     ), AllRows, Out).
 % ERC
@@ -14004,9 +14004,9 @@ arc_w28_frame_apply(Grid, [Comp|Rest], NR, NC, Out) :-
 % ERC
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Ra,Rb,Ca,Cb,TmpGrid,AllCols}/[R, Row]>>(
 % ERC
-        maplist([C, V]>>(
+        maplist({R,Ra,Rb,Ca,Cb,TmpGrid}/[C, V]>>(
 % ERC
             ( R >= Ra, R =< Rb, C >= Ca, C =< Cb ->
 % ERC
@@ -14063,9 +14063,9 @@ arc_transform(fill_two_rects_12, Grid, Out) :-
 % ERC
     numlist(1, NR, AllRows2), numlist(1, NC, AllCols2),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,BigInterior,SmallInterior,AllCols2}/[R, Row]>>(
 % ERC
-        maplist([C, V]>>(
+        maplist({Grid,R,BigInterior,SmallInterior}/[C, V]>>(
 % ERC
             ( member(R-C, BigInterior) -> V = 2
 % ERC
@@ -14175,9 +14175,9 @@ arc_transform(extract_largest_blob, Grid, Out) :-
 % ERC
     numlist(R0, R1, OutRows), numlist(C0, C1, OutCols),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,Largest,OutCols}/[R, Row]>>(
 % ERC
-        maplist([C, V]>>(
+        maplist({Grid,R,Largest}/[C, V]>>(
 % ERC
             ( member(R-C, Largest) -> arc_grid_at(Grid,R,C,V)
 % ERC
@@ -14238,9 +14238,9 @@ arc_transform(stamp_plus_cardinal, Grid, Out) :-
 % ERC
     Ones \= [],
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,Ones}/[R, Row]>>(
 % ERC
-        maplist([C, V]>>(
+        maplist({Grid,R,Ones}/[C, V]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -14299,9 +14299,9 @@ arc_transform(hollow_sq_to_plus, Grid, Out) :-
 % ERC
     Centers \= [],
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,Centers}/[R, Row]>>(
 % ERC
-        maplist([C, V]>>(
+        maplist({Grid,R,Centers}/[C, V]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -14362,9 +14362,9 @@ arc_transform(reflect_8_by_4_arrow, Grid, Out) :-
 % ERC
     numlist(1, NR, AllRows),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,TabC}/[R, Row]>>(
 % ERC
-        maplist([C, V]>>(
+        maplist({Grid,TabC,R}/[C, V]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -14429,9 +14429,9 @@ arc_transform(complete_4fold_rot_sym, Grid, Out) :-
 % ERC
     CR is RSum // 2, CC is CSum // 2,
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,NR,NC,AllCols,CR,CC}/[R, Row]>>(
 % ERC
-        maplist([C, V]>>(
+        maplist({Grid,NR,NC,R,CR,CC}/[C, V]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -14516,9 +14516,9 @@ arc_transform(center_shape_at_3_anchor, Grid, Out) :-
 % ERC
     DR is (ARS - SRS) // 2, DC is (ACS - SCS) // 2,
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,NR,NC,AllCols,DR,DC}/[R, Row]>>(
 % ERC
-        maplist([C, V]>>(
+        maplist({Grid,NR,NC,R,DR,DC}/[C, V]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -14556,7 +14556,7 @@ arc_w29_max_count_col(AllVs, MainCol) :-
 % ERC
     sort(Sorted29, UniqueVs29),
 % ERC
-    maplist([V29, N29-V29]>>(include(=(V29), Sorted29, VL29), length(VL29, N29)), UniqueVs29, NVPairs29),
+    maplist({Sorted29}/[V29, N29-V29]>>(include(=(V29), Sorted29, VL29), length(VL29, N29)), UniqueVs29, NVPairs29),
 % ERC
     msort(NVPairs29, MSorted29),
 % ERC
@@ -14641,9 +14641,9 @@ arc_transform(draw_x_diagonals, Grid, Out) :-
 % ERC
     once((member(SR, AllRows), member(SC, AllCols), arc_grid_at(Grid, SR, SC, SV), SV \= 0)),
 % ERC
-    maplist([R, Row]>>(
+    maplist({AllCols,SR,SC,SV}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({SR,SC,SV,R}/[C, Cel]>>(
 % ERC
             AbsDR is abs(R - SR), AbsDC is abs(C - SC),
 % ERC
@@ -14700,9 +14700,9 @@ arc_transform(fill_frame_gaps, Grid, Out) :-
 % ERC
     ), FrameCols),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,MinR,MaxR,MinC,MaxC,FrameRows,FrameCols}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,MinR,MaxR,MinC,MaxC,FrameRows,FrameCols,R}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -14827,9 +14827,9 @@ arc_transform(scale_stamp_at_2_markers, Grid, Out) :-
 % ERC
     sort(StampCells0, StampCells),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,StampCells}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,StampCells}/[C, Cel]>>(
 % ERC
             ( member(R-C, StampCells) -> Cel = 1
 % ERC
@@ -14886,9 +14886,9 @@ arc_transform(four_way_reflect, Grid, Out) :-
 % ERC
     SumC2 is MMinC + MMaxC,
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,MainCol,MainCells,SumR2,SumC2}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,MainCol,MainCells,SumR2,SumC2}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -14931,9 +14931,9 @@ arc_transform(replace_minority_with_5, Grid, Out) :-
 % ERC
     arc_w29_max_count_col(NZVs, BgCol),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,BgCol}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,BgCol}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, V),
 % ERC
@@ -15010,9 +15010,9 @@ arc_transform(diagonal_pair_8corners, Grid, Out) :-
 % ERC
     sort(StampCells0, StampCells),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,StampCells}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,StampCells,R}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -15087,9 +15087,9 @@ arc_transform(extend_rect_to_8, Grid, Out) :-
 % ERC
     ; NRMin=FRMin, NRMax=FRMax, NCMin=FCMin, NCMax=EC ),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,C,OuterCol,InnerCol,NRMin,NRMax,NCMin,NCMax}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,OuterCol,InnerCol,NRMin,NRMax,NCMin,NCMax}/[C, Cel]>>(
 % ERC
             ( R >= NRMin, R =< NRMax, C >= NCMin, C =< NCMax ->
 % ERC
@@ -15122,9 +15122,9 @@ arc_transform(gravity_down, Grid, Out) :-
 % ERC
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R}/[C, Cel]>>(
 % ERC
             PrevR is R - 1,
 % ERC
@@ -15171,9 +15171,9 @@ arc_transform(connected_groups_to_8, Grid, Out) :-
 % ERC
     sort(GroupCells0, GroupCells),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,GroupCells}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,GroupCells}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -15202,9 +15202,9 @@ arc_transform(rotate_90ccw, Grid, Out) :-
 % ERC
     numlist(1, NR, AllNewCols),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,NR,AllNewCols}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,NR,R}/[C, Cel]>>(
 % ERC
             OldR is C, OldC is NR - R + 1,
 % ERC
@@ -15233,9 +15233,9 @@ arc_transform(mark_5_with_other, Grid, Out) :-
 % ERC
     once((member(R, AllRows), member(C, AllCols), arc_grid_at(Grid, R, C, OC), OC \= 0, OC \= 5)),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,C,OC}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,OC}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, V),
 % ERC
@@ -15266,9 +15266,9 @@ arc_transform(erase_diagonals_from_hole, Grid, Out) :-
 % ERC
     ZeroCells = [HR-HC],
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,HR,HC}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,HR,HC}/[C, Cel]>>(
 % ERC
             AbsHR is abs(R - HR), AbsHC is abs(C - HC),
 % ERC
@@ -15305,9 +15305,9 @@ arc_transform(isolated_cells_to_1, Grid, Out) :-
 % ERC
     sort(IsoRaw, IsoCells),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,IsoCells}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,IsoCells}/[C, Cel]>>(
 % ERC
             ( member(R-C, IsoCells) -> Cel = 1
 % ERC
@@ -15334,13 +15334,13 @@ arc_transform(five_col_to_row_color, Grid, Out) :-
 % ERC
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols}/[R, Row]>>(
 % ERC
         ( once((member(C5, AllCols), arc_grid_at(Grid, R, C5, 5), arc_w29_col_color(C5, FillCol))) ->
 % ERC
             maplist([_C, FillCol]>>true, AllCols, Row)
 % ERC
-        ; maplist([C, Cel]>>(arc_grid_at(Grid, R, C, Cel)), AllCols, Row) )
+        ; maplist({Grid,R}/[C, Cel]>>(arc_grid_at(Grid, R, C, Cel)), AllCols, Row) )
 % ERC
     ), AllRows, Out),
 % ERC
@@ -15393,9 +15393,9 @@ arc_transform(count_ones_fill, Grid, Out) :-
 % ERC
     append(TakeFills, _, FillOrder),
 % ERC
-    maplist([R, Row]>>(
+    maplist({AllCols,TakeFills}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({R,TakeFills}/[C, Cel]>>(
 % ERC
             ( member(R-C, TakeFills) -> Cel = 2 ; Cel = 0 )
 % ERC
@@ -15428,9 +15428,9 @@ arc_transform(color_count_to_diagonal, Grid, Out) :-
 % ERC
     length(UniqueVals, NDistinct),
 % ERC
-    maplist([R, Row]>>(
+    maplist({NR,AllCols,NDistinct}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({NR,R,NDistinct}/[C, Cel]>>(
 % ERC
             ( NDistinct =:= 1, R =:= 1 -> Cel = 5
 % ERC
@@ -15461,9 +15461,9 @@ arc_transform(shift_8_down_1, Grid, Out) :-
 % ERC
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R}/[C, Cel]>>(
 % ERC
             PrevR is R - 1,
 % ERC
@@ -15512,9 +15512,9 @@ arc_transform(fill_row_gap_ones, Grid, Out) :-
 % ERC
     sort(GapCells0, GapCells),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,GapCells}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,GapCells}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -15548,11 +15548,11 @@ arc_cheby2_expand([H|T], Unvis, [H|Rest], Rem) :-
 % ERC
     H = R-C,
 % ERC
-    include([R2-C2]>>(DR is abs(R2-R), DC is abs(C2-C),
+    include({R,C}/[R2-C2]>>(DR is abs(R2-R), DC is abs(C2-C),
                       max(DR, DC) =< 2),
             Unvis, Nbrs),
 % ERC
-    exclude([X]>>(memberchk(X, Nbrs)), Unvis, NotNbrs),
+    exclude({Nbrs}/[X]>>(memberchk(X, Nbrs)), Unvis, NotNbrs),
 % ERC
     append(T, Nbrs, Q0),
 % ERC
@@ -15605,9 +15605,9 @@ arc_transform(fill_2cluster_bbox_with_4, Grid, Out) :-
 % ERC
     sort(Fill0, Fill),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,Fill}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,Fill}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -15704,9 +15704,9 @@ arc_transform(reflect_fives_through_2frame, Grid, Out) :-
 % ERC
     sort(Erase0, Erase),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,NewPos,Erase}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,NewPos,Erase}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -15750,9 +15750,9 @@ arc_transform(replace_1s_in_8bbox_with_3, Grid, Out) :-
 % ERC
     arc_min_list(ECs8, MinC8), arc_max_list(ECs8, MaxC8),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,MinR8,MaxR8,MinC8,MaxC8}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,MinR8,MaxR8,MinC8,MaxC8}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -15842,9 +15842,9 @@ arc_transform(add_3border_4fill_to_6shapes, Grid, Out) :-
 % ERC
     sort(Interior0, Interior),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,Border,Interior}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,Border,Interior}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -15930,9 +15930,9 @@ arc_transform(complete_band_through_crossing, Grid, Out) :-
 % ERC
     sort(ColFixes0, ColFixes),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,RowFixes,ColFixes}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,RowFixes,ColFixes}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -16042,9 +16042,9 @@ arc_transform(shoot_isolated_into_8block, Grid, Out) :-
 % ERC
     sort(AllShots0, AllShots),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,AllShots}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,AllShots}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -16163,9 +16163,9 @@ arc_transform(extend_marker_from_arrow, Grid, Out) :-
 % ERC
     sort(NewCells0, NewCells),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,MarkerVal,NewCells}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,MarkerVal,NewCells}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -16229,9 +16229,9 @@ arc_transform(fill_8block_by_quadrant, Grid, Out) :-
 % ERC
     findall(IR-IC, member(IR-IC-_, Isolated8), EraseIso),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,Corners,EraseIso}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,Corners,EraseIso}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -16285,9 +16285,9 @@ arc_transform(remove_stray_cells, Grid, Out) :-
 % ERC
     ), Erase9),
 % ERC
-    maplist([R, Row]>>(
+    maplist({Grid,AllCols,Erase9}/[R, Row]>>(
 % ERC
-        maplist([C, Cel]>>(
+        maplist({Grid,R,Erase9}/[C, Cel]>>(
 % ERC
             arc_grid_at(Grid, R, C, Orig),
 % ERC
@@ -16401,8 +16401,8 @@ arc_transform(stamp_1234_around_5_blocks, Grid, Out) :-
 % ERC precompute row and col index lists (1-indexed)
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
 % ERC build output: for each cell, use mark value if present, else keep original
-    maplist([Row, RowOut]>>(
-        maplist([Col, Cel]>>(
+    maplist({Grid,Marks,AllCols}/[Row, RowOut]>>(
+        maplist({Grid,Marks,Row}/[Col, Cel]>>(
 % ERC use the mark for this cell if one exists, else keep grid value
             (   once(member(Row-Col-MV0, Marks)) -> Cel = MV0
             ;   arc_grid_at(Grid, Row, Col, Cel) )
@@ -16448,8 +16448,8 @@ arc_transform(fill_3x3_zero_blocks_with_1, Grid, Out) :-
     sort(Fills0, Fills),
 % ERC build output grid (1-indexed)
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
-    maplist([Row, RowOut]>>(
-        maplist([Col, Cel]>>(
+    maplist({Grid,Fills,AllCols}/[Row, RowOut]>>(
+        maplist({Grid,Fills,Row}/[Col, Cel]>>(
 % ERC fill cell with 1 if selected, else keep original value
             (   memberchk(Row-Col, Fills) -> Cel = 1
             ;   arc_grid_at(Grid, Row, Col, Cel) )
@@ -16502,8 +16502,8 @@ arc_transform(fill_below_shape_by_color_count, Grid, Out) :-
     Fills \= [],
 % ERC build output grid (1-indexed)
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
-    maplist([Row, RowOut]>>(
-        maplist([Col, Cel]>>(
+    maplist({Grid,Fills,AllCols}/[Row, RowOut]>>(
+        maplist({Grid,Fills,Row}/[Col, Cel]>>(
 % ERC fill selected cells with 3, else keep original
             (   memberchk(Row-Col, Fills) -> Cel = 3
             ;   arc_grid_at(Grid, Row, Col, Cel) )
@@ -16565,8 +16565,8 @@ arc_transform(fill_horiz_gap_with_9, Grid, Out) :-
     Fills \= [],
 % ERC build output grid (1-indexed)
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
-    maplist([Row, RowOut]>>(
-        maplist([Col, Cel]>>(
+    maplist({Grid,Fills,AllCols}/[Row, RowOut]>>(
+        maplist({Grid,Fills,Row}/[Col, Cel]>>(
 % ERC fill selected cells with 9, else keep original value
             (   memberchk(Row-Col, Fills) -> Cel = 9
             ;   arc_grid_at(Grid, Row, Col, Cel) )
@@ -16619,8 +16619,8 @@ arc_transform(draw_3_frame_around_2_clusters, Grid, Out) :-
     Frames \= [],
 % ERC build output: original values retained; zero frame cells become 3
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
-    maplist([Row, RowOut]>>(
-        maplist([Col, Cel]>>(
+    maplist({Grid,Frames,AllCols}/[Row, RowOut]>>(
+        maplist({Grid,Frames,Row}/[Col, Cel]>>(
 % ERC check if cell is a frame cell to fill with 3
             arc_grid_at(Grid, Row, Col, Orig),
             (   Orig \= 0 -> Cel = Orig
@@ -16718,9 +16718,9 @@ arc_transform(assemble_3x3_from_5_anchors, Grid, Out) :-
 % ERC build 3x3 output: center (2,2) is 5; other cells use offset lookup
     numlist(1,3,AllRows3), numlist(1,3,AllCols3),
 % ERC outer maplist over 3 output rows
-    maplist([OR, Row]>>(
+    maplist({Pieces,AllCols3}/[OR, Row]>>(
 % ERC inner maplist over 3 output columns
-        maplist([OC, Cell]>>(
+        maplist({Pieces,OR}/[OC, Cell]>>(
 % ERC compute offset from center
             DR2 is OR-2, DC2 is OC-2,
 % ERC center cell is always 5; other cells from piece lookup
@@ -16789,8 +16789,8 @@ arc_transform(scale_5x5_by_color_count, Grid, Out) :-
     OutSize is K*5,
     numlist(1, OutSize, AllOutRows), numlist(1, OutSize, AllOutCols),
 % ERC build output: scale each input cell; overlay 2s in empty positions
-    maplist([OR2, Row]>>(
-        maplist([OC2, Cell]>>(
+    maplist({Grid,K,AllTwos,AllOutCols}/[OR2, Row]>>(
+        maplist({Grid,K,AllTwos,OR2}/[OC2, Cell]>>(
 % ERC map output cell back to source input cell via integer division
             SR is (OR2-1)//K + 1, SC is (OC2-1)//K + 1,
             arc_grid_at(Grid, SR, SC, SV),
@@ -16844,8 +16844,8 @@ arc_transform(extract_5frame_with_interior_8s, Grid, Out) :-
     FrameW is RightCol - LeftCol + 1,
     numlist(1, FrameH, FRows), numlist(1, FrameW, FCols),
 % ERC build output frame: corners=8, sides=5, interior 8s from grid, else 0
-    maplist([FR, FRowOut]>>(
-        maplist([FC, Cell]>>(
+    maplist({Grid,LeftCol,TopRow,FrameH,FrameW,FCols}/[FR, FRowOut]>>(
+        maplist({Grid,LeftCol,TopRow,FrameH,FrameW,FR}/[FC, Cell]>>(
 % ERC map frame-local position to grid position
             GR is TopRow + FR - 1, GC is LeftCol + FC - 1,
 % ERC corner cells get 8; side cells get 5; interior: check for 8 in grid
@@ -16895,9 +16895,9 @@ arc_transform(unique_color_region, Grid, Out) :-
 % ERC build output as grid sub-section at bounding box
     numlist(MinR, MaxR, OutRows), numlist(MinC, MaxC, OutCols),
 % ERC outer maplist over output rows
-    maplist([ORu, Row]>>(
+    maplist({Grid,OutCols}/[ORu, Row]>>(
 % ERC inner maplist over output columns
-        maplist([OCu, Cell]>>(
+        maplist({Grid,ORu}/[OCu, Cell]>>(
 % ERC copy cell value directly from grid
             arc_grid_at(Grid, ORu, OCu, Cell)
         ), OutCols, Row)
@@ -16928,9 +16928,9 @@ arc_transform(mark_shared_zero_across_1_divider, Grid, Out) :-
 % ERC build output: NR rows × HW cols; 8 where both sides are 0, else 0
     numlist(1, NR, AllRowsD), numlist(1, HW, HalfCols),
 % ERC outer maplist over rows
-    maplist([Rd2, Row]>>(
+    maplist({Grid,DC,HalfCols}/[Rd2, Row]>>(
 % ERC inner maplist over half-columns
-        maplist([Cd, Cell]>>(
+        maplist({Grid,DC,Rd2}/[Cd, Cell]>>(
 % ERC left cell value
             arc_grid_at(Grid, Rd2, Cd, LV),
 % ERC right cell value (mirrored across divider)
@@ -16978,9 +16978,9 @@ arc_transform(color_5_comps_by_size, Grid, Out) :-
 % ERC build output: replace 5s with rank color, keep all other values
     numlist(1, NR, AllNRows), numlist(1, NC, AllNCols),
 % ERC outer maplist over rows
-    maplist([ORs, Row]>>(
+    maplist({Grid,CellColors,AllNCols}/[ORs, Row]>>(
 % ERC inner maplist over columns
-        maplist([OCs, Cell]>>(
+        maplist({Grid,CellColors,ORs}/[OCs, Cell]>>(
 % ERC if this cell has a rank color use it, else use original grid value
             (   once(member(ORs-OCs-ClrOut, CellColors)) -> Cell = ClrOut
             ;   arc_grid_at(Grid, ORs, OCs, OrigV), Cell = OrigV
@@ -17086,8 +17086,8 @@ arc_transform(stamp_shape_at_same_color_markers, Grid, Out) :-
         ), StampCells33),
 % ERC build output: original values + stamped overlay cells
     numlist(1, NR, AllRows33), numlist(1, NC, AllCols33),
-    maplist([OR33, ORow33]>>(
-        maplist([OC33, Cell33]>>(
+    maplist({Grid,StampCells33,AllCols33}/[OR33, ORow33]>>(
+        maplist({Grid,StampCells33,OR33}/[OC33, Cell33]>>(
 % ERC stamp cell takes priority; else keep original grid value
             (   once(member(OR33-OC33-SVal33, StampCells33)) -> Cell33 = SVal33
             ;   arc_grid_at(Grid, OR33, OC33, Cell33)
@@ -17172,8 +17172,8 @@ arc_transform(sep_grid_fill_from_rare_source, Grid, Out) :-
         ), FillCells33),
 % ERC build output: fill designated empty cells with B; keep all other values
     numlist(1, NR, AllRows33s), numlist(1, NC, AllCols33s),
-    maplist([OR33s, ORow33s]>>(
-        maplist([OC33s, Cell33s]>>(
+    maplist({Grid,RowBands33,ColBands33,B33,FillCells33,AllCols33s}/[OR33s, ORow33s]>>(
+        maplist({Grid,RowBands33,ColBands33,B33,FillCells33,OR33s}/[OC33s, Cell33s]>>(
             (   arc_grid_at(Grid, OR33s, OC33s, OV33s), OV33s \= 0 -> Cell33s = OV33s
             ;   once((
                     nth1(CI33b, RowBands33, RBb33), member(OR33s, RBb33),
@@ -17238,8 +17238,8 @@ arc_transform(reconstruct_sym_figure_under_mask, Grid, Out) :-
         ), MaskFigCells33),
 % ERC build output: mask cells become Fig or 0; everything else unchanged
     numlist(1, NR, AllRows33r), numlist(1, NC, AllCols33r),
-    maplist([OR33r, ORow33r]>>(
-        maplist([OC33r, Cell33r]>>(
+    maplist({Grid,Mask33,Fig33,MaskFigCells33,AllCols33r}/[OR33r, ORow33r]>>(
+        maplist({Grid,Mask33,Fig33,MaskFigCells33,OR33r}/[OC33r, Cell33r]>>(
 % ERC reconstructed mask position → Fig; non-reconstructed mask → 0; else keep original
             (   memberchk(OR33r-OC33r, MaskFigCells33) -> Cell33r = Fig33
             ;   arc_grid_at(Grid, OR33r, OC33r, OV33r), OV33r =:= Mask33 -> Cell33r = 0
@@ -17294,8 +17294,8 @@ arc_transform(extract_interior_of_color_frame, Grid, Out) :-
     numlist(IR1_33e, IR2_33e, InnerRows33e),
     numlist(IC1_33e, IC2_33e, InnerCols33e),
 % ERC build output: extract interior cells row by row
-    maplist([IR33e, Row33e]>>(
-        maplist([IC33e, Cell33e]>>(
+    maplist({Grid,InnerCols33e}/[IR33e, Row33e]>>(
+        maplist({Grid,IR33e}/[IC33e, Cell33e]>>(
 % ERC read the interior cell value directly from the grid
             arc_grid_at(Grid, IR33e, IC33e, Cell33e)
         ), InnerCols33e, Row33e)
@@ -17330,14 +17330,14 @@ arc_transform(fill_8shape_bbox_gaps_with_2, Grid, Out) :-
 % ERC enumerate row indices for maplist
     numlist(1, NR, RowsFbg),
 % ERC build output row by row
-    maplist([Rfbg2, OutRowFbg]>>(
+    maplist({Grid,NC,MinCfbg,MaxCfbg}/[Rfbg2, OutRowFbg]>>(
 % ERC collect original values for this row
         findall(Vfbg0, (between(1,NC,Cfbg0), arc_grid_at(Grid,Rfbg2,Cfbg0,Vfbg0)), RowValsFbg),
 % ERC only modify rows that have at least one 8
         ( member(8, RowValsFbg)
         ->  numlist(1, NC, ColsFbg),
 % ERC per cell: fill 0 in bbox with 2 else keep original
-            maplist([Cfbg2, Vfbg2]>>(
+            maplist({Grid,MinCfbg,MaxCfbg,Rfbg2}/[Cfbg2, Vfbg2]>>(
                 arc_grid_at(Grid, Rfbg2, Cfbg2, OrigFbg),
                 ( OrigFbg =:= 0, Cfbg2 >= MinCfbg, Cfbg2 =< MaxCfbg
                 ->  Vfbg2 = 2
@@ -17398,9 +17398,9 @@ arc_transform(extend_l_shape_diagonal, Grid, Out) :-
     ExtPairsEld \= [],
 % ERC build output: paint extension cells with their color
     numlist(1, NR, RowsEld),
-    maplist([REld, OutRowEld]>>(
+    maplist({Grid,NC,ExtPairsEld}/[REld, OutRowEld]>>(
         numlist(1, NC, ColsEld),
-        maplist([CEld, VEld]>>(
+        maplist({Grid,ExtPairsEld,REld}/[CEld, VEld]>>(
             arc_grid_at(Grid, REld, CEld, OrigEld),
             ( member(REld-CEld-VextEld, ExtPairsEld)
             ->  VEld = VextEld
@@ -17479,8 +17479,8 @@ arc_transform(strip_8fill_with_4, Grid, Out) :-
 % ERC build output grid row by row
     numlist(1, NR, RowsSf4),
     numlist(1, NC, ColsSf4),
-    maplist([RSf4, OutRowSf4]>>(
-        maplist([CSf4, VSf4]>>(
+    maplist({Grid,NC,ActiveEdgeSf4,ActiveInfoSf4,PassiveModSf4,ColsSf4}/[RSf4, OutRowSf4]>>(
+        maplist({Grid,NC,ActiveEdgeSf4,ActiveInfoSf4,PassiveModSf4,RSf4}/[CSf4, VSf4]>>(
             arc_grid_at(Grid, RSf4, CSf4, OrigSf4),
 % ERC case 1: active-strip row (has an 8 somewhere)
             ( member(_-RSf4-Ca8s, ActiveInfoSf4)
@@ -17546,7 +17546,7 @@ arc_transform(replace_5sep_match_with_5, Grid, Out) :-
     include([C5m]>>(C5m = component(Cv5m,_), Cv5m \= 0, Cv5m \= 5), Comps5m, NonSep5m),
 % ERC partition: "adjacent" = all cells in Q1 (row<SR, col<SC); else non-adjacent
     SR1is is SR5m - 1, SC1is is SC5m - 1,
-    partition([Cmp5m]>>(
+    partition({SR1is,SC1is}/[Cmp5m]>>(
         Cmp5m = component(_, Cls5m),
         forall(member(Rq1-Cq1, Cls5m), (Rq1 =< SR1is, Cq1 =< SC1is))
     ), NonSep5m, Adj5m, NonAdj5m),
@@ -17557,7 +17557,7 @@ arc_transform(replace_5sep_match_with_5, Grid, Out) :-
         findall(R5n, member(R5n-_, CL5n), Rs5n),
         findall(C5n, member(_-C5n, CL5n), Cs5n),
         min_list(Rs5n, MinR5n), min_list(Cs5n, MinC5n),
-        maplist([R5n-C5n, DR5n-DC5n]>>(DR5n is R5n-MinR5n, DC5n is C5n-MinC5n), CL5n, RawPat5n),
+        maplist({MinR5n,MinC5n}/[R5n-C5n, DR5n-DC5n]>>(DR5n is R5n-MinR5n, DC5n is C5n-MinC5n), CL5n, RawPat5n),
         sort(RawPat5n, Pat5n)
     ), Adj5m, AdjPats5m),
 % ERC find non-adjacent components matching any adjacent pattern
@@ -17567,7 +17567,7 @@ arc_transform(replace_5sep_match_with_5, Grid, Out) :-
         findall(R5r, member(R5r-_, CL5r), Rs5r),
         findall(C5r, member(_-C5r, CL5r), Cs5r),
         min_list(Rs5r, MinR5r), min_list(Cs5r, MinC5r),
-        maplist([R5r-C5r, DR5r-DC5r]>>(DR5r is R5r-MinR5r, DC5r is C5r-MinC5r), CL5r, RawPat5r),
+        maplist({MinR5r,MinC5r}/[R5r-C5r, DR5r-DC5r]>>(DR5r is R5r-MinR5r, DC5r is C5r-MinC5r), CL5r, RawPat5r),
         sort(RawPat5r, Pat5r),
         member(Pat5r, AdjPats5m)
     ), ToReplace5m),
@@ -17577,9 +17577,9 @@ arc_transform(replace_5sep_match_with_5, Grid, Out) :-
     FlatRepl5m \= [],
 % ERC build output: overwrite matched cells with 5
     numlist(1, NR, Rows5m),
-    maplist([R5out, OutRow5m]>>(
+    maplist({Grid,NC,FlatRepl5m}/[R5out, OutRow5m]>>(
         numlist(1, NC, Cols5m),
-        maplist([C5out, V5out]>>(
+        maplist({Grid,FlatRepl5m,R5out}/[C5out, V5out]>>(
             arc_grid_at(Grid, R5out, C5out, Orig5m),
             ( member(R5out-C5out, FlatRepl5m)
             ->  V5out = 5
@@ -17669,9 +17669,9 @@ arc_transform(sep_9zone_unique_route, Grid, Out) :-
     ), SrcCellsSzu),
 % ERC build output: sep lines stay 5, dest zone gets source content, else 0
     numlist(1, NR, AllRowsSzu),
-    maplist([RowRszu, RowOutSzu]>>(
+    maplist({NC,SepRowsSzu,SepColsSzu,DRLoszu,DRHiszu,DCLoszu,DCHiszu,SrcCellsSzu}/[RowRszu, RowOutSzu]>>(
         numlist(1, NC, AllColsSzu),
-        maplist([ColCszu, VoutsZu]>>(
+        maplist({SepRowsSzu,SepColsSzu,DRLoszu,DRHiszu,DCLoszu,DCHiszu,SrcCellsSzu,RowRszu}/[ColCszu, VoutsZu]>>(
             ( member(RowRszu, SepRowsSzu) -> VoutsZu = 5
             ; member(ColCszu, SepColsSzu) -> VoutsZu = 5
             ; RowRszu >= DRLoszu, RowRszu =< DRHiszu,
@@ -17747,9 +17747,9 @@ arc_transform(sep_grid_colored_corners, Grid, Out) :-
     OutNCm1Sgc >= 0,
 % ERC build output via corner-check for each cell
     numlist(0, OutNRm1Sgc, RangeISgc),
-    maplist([ISgc, RowOutSgc]>>(
+    maplist({Grid,SepCsgc,SrSortedSgc,ScSortedSgc,OutNCm1Sgc}/[ISgc, RowOutSgc]>>(
         numlist(0, OutNCm1Sgc, RangeJSgc),
-        maplist([JSgc, VcellSgc]>>(
+        maplist({Grid,SepCsgc,SrSortedSgc,ScSortedSgc,ISgc}/[JSgc, VcellSgc]>>(
             nth0(ISgc, SrSortedSgc, SRiSgc),
             nth0(JSgc, ScSortedSgc, SCjSgc),
             I1sgc is ISgc + 1,
@@ -17818,9 +17818,9 @@ arc_transform(fill_enclosed_cells, Grid, Out) :-
     InteriorCkFec \= [],
 % ERC build output grid
     numlist(1, NR, AllRowsFec),
-    maplist([Rfec2, RowOutFec]>>(
+    maplist({Grid,NC,LineCfec,ExteriorFec}/[Rfec2, RowOutFec]>>(
         numlist(1, NC, AllColsFec),
-        maplist([Cfec2, VoutFec]>>(
+        maplist({Grid,LineCfec,ExteriorFec,Rfec2}/[Cfec2, VoutFec]>>(
             arc_grid_at(Grid, Rfec2, Cfec2, OrigFec),
             ( OrigFec =:= LineCfec -> VoutFec = LineCfec
             ; member(Rfec2-Cfec2, ExteriorFec) -> VoutFec = 3
@@ -17874,7 +17874,7 @@ arc_transform(halve_repeated_grid, Grid, Out) :-
           LeftHrg = RightHrg
       )),
 % ERC produce output as left half of each row
-      maplist([RHrg, HalfRHrg]>>(
+      maplist({HalfNChrg}/[RHrg, HalfRHrg]>>(
           length(HalfRHrg, HalfNChrg),
           append(HalfRHrg, _, RHrg)
       ), Grid, Out)
@@ -17960,9 +17960,9 @@ arc_transform(sep_9zone_stamp_template, Grid, Out) :-
     sort(Tpl0, Template),
 % ERC build output
     numlist(1, NR, AllR),
-    maplist([Rout, OutRow]>>(
+    maplist({Grid,NC,SepC,ZoneRR,ZoneCR,Template}/[Rout, OutRow]>>(
         numlist(1, NC, AllC),
-        maplist([Cout, Vout]>>(
+        maplist({Grid,SepC,ZoneRR,ZoneCR,Template,Rout}/[Cout, Vout]>>(
             arc_grid_at(Grid, Rout, Cout, OV),
             ( OV \= 0 -> Vout = OV
             ; ( member(RLo2-RHi2, ZoneRR), Rout >= RLo2, Rout =< RHi2,
@@ -17999,9 +17999,9 @@ arc_transform(combine_four_quad_overlay, Grid, Out) :-
             BotHalf, BLGrid, BRGrid),
 % ERC for each (r,c) pick non-zero with priority TR>BL>BR>TL
     numlist(1, 4, Rows4),
-    maplist([R4, OutRow]>>(
+    maplist({TLGrid,TRGrid,BLGrid,BRGrid}/[R4, OutRow]>>(
         numlist(1, 4, Cols4),
-        maplist([C4, V]>>(
+        maplist({TLGrid,TRGrid,BLGrid,BRGrid,R4}/[C4, V]>>(
             nth1(R4, TRGrid, TRRow), nth1(C4, TRRow, VTR),
             nth1(R4, BLGrid, BLRow), nth1(C4, BLRow, VBL),
             nth1(R4, BRGrid, BRRow), nth1(C4, BRRow, VBR),
@@ -18106,9 +18106,9 @@ arc_transform(sep_zone_cross_expand, Grid, Out) :-
     sort(NewExpZonesRaw, NewExpZones),
 % ERC build output: copy input, stamp expansion zones with their color
     numlist(1, NR, AllRszce),
-    maplist([Rszce, OutRowSzce]>>(
+    maplist({Grid,NC,ZRR,ZCR,NewExpZones}/[Rszce, OutRowSzce]>>(
         numlist(1, NC, AllCszce),
-        maplist([Cszce, Voutszce]>>(
+        maplist({Grid,ZRR,ZCR,NewExpZones,Rszce}/[Cszce, Voutszce]>>(
             arc_grid_at(Grid, Rszce, Cszce, OVszce),
             ( OVszce \= 0
             -> Voutszce = OVszce
@@ -18193,9 +18193,9 @@ arc_transform(replace_1s_matching_interior, Grid, Out) :-
     ), MatchCells),
 % ERC build output
     numlist(1, NR, AllRrmi),
-    maplist([Rrmi, OutRow]>>(
+    maplist({Grid,NC,IntColor,MatchCells}/[Rrmi, OutRow]>>(
         numlist(1, NC, AllCrmi),
-        maplist([Crmi, Vout]>>(
+        maplist({Grid,IntColor,MatchCells,Rrmi}/[Crmi, Vout]>>(
             arc_grid_at(Grid, Rrmi, Crmi, OV),
             ( OV =:= 1, member(Rrmi-Crmi, MatchCells)
             -> Vout = IntColor
@@ -18215,7 +18215,7 @@ arc_w35_group_cells([Seed|Rest], [Comp|RestComps]) :-
 % ERC BFS to collect connected cells
 arc_w35_bfs([], Unvis, [], Unvis).
 arc_w35_bfs([R-C|Queue], Unvis, [R-C|More], FinalUnvis) :-
-    partition([NR2-NC2]>>(
+    partition({R,C}/[NR2-NC2]>>(
         ( NR2 is R+1, NC2 =:= C ; NR2 is R-1, NC2 =:= C ;
           NR2 =:= R, NC2 is C+1 ; NR2 =:= R, NC2 is C-1 )
     ), Unvis, Neighbors, NewUnvis),
@@ -18239,7 +18239,7 @@ arc_w35_group_cells_8([Seed|Rest], [Comp|RestComps]) :-
 % ERC 8-connectivity BFS: expand including diagonals
 arc_w35_bfs8([], Unvis, [], Unvis).
 arc_w35_bfs8([R-C|Queue], Unvis, [R-C|More], FinalUnvis) :-
-    partition([NR2-NC2]>>(
+    partition({R,C}/[NR2-NC2]>>(
         NR2_R is abs(NR2-R), NC2_C is abs(NC2-C),
         NR2_R =< 1, NC2_C =< 1, (NR2 =\= R ; NC2 =\= C)
     ), Unvis, Neighbors, NewUnvis),
@@ -18303,9 +18303,9 @@ arc_transform(reveal_hidden_sym_under_rect, Grid, Out) :-
     )),
 % ERC build output: solid-rect cells replaced by mirror inference
     numlist(1, NR, AllResr),
-    maplist([Resr, OutRow]>>(
+    maplist({Grid,NC,SolidC,ObjC,AxisSum}/[Resr, OutRow]>>(
         numlist(1, NC, AllCesr),
-        maplist([Cesr, Vout]>>(
+        maplist({Grid,NC,SolidC,ObjC,AxisSum,Resr}/[Cesr, Vout]>>(
             arc_grid_at(Grid, Resr, Cesr, OV),
             ( OV =:= SolidC
             -> MirrorC is AxisSum - Cesr,
@@ -18347,9 +18347,9 @@ arc_transform(color_8comps_smallest_vs_rest, Grid, Out) :-
     ), SmallCells),
 % ERC build output
     numlist(1, NR, AllRc8),
-    maplist([Rc8, OutRow]>>(
+    maplist({Grid,NC,SmallCells}/[Rc8, OutRow]>>(
         numlist(1, NC, AllCc8),
-        maplist([Cc8, Vout]>>(
+        maplist({Grid,SmallCells,Rc8}/[Cc8, Vout]>>(
             arc_grid_at(Grid, Rc8, Cc8, OV),
             ( OV =:= 8
             -> ( member(Rc8-Cc8, SmallCells) -> Vout = 2 ; Vout = 1 )
@@ -18386,9 +18386,9 @@ arc_transform(invert_frame_colors, Grid, Out) :-
     ( BorderC =:= C1ifc -> IntC = C2ifc ; IntC = C1ifc ),
 % ERC output = subgrid ObjR1..ObjR2, ObjC1..ObjC2 with colors swapped
     numlist(ObjR1, ObjR2, SubRows),
-    maplist([R4, OutRow]>>(
+    maplist({Grid,ObjC1,ObjC2,BorderC,IntC}/[R4, OutRow]>>(
         numlist(ObjC1, ObjC2, SubCols),
-        maplist([C4, Vout]>>(
+        maplist({Grid,BorderC,IntC,R4}/[C4, Vout]>>(
             arc_grid_at(Grid, R4, C4, OV),
             ( OV =:= BorderC -> Vout = IntC
             ; OV =:= IntC -> Vout = BorderC
@@ -18470,9 +18470,9 @@ arc_transform(frame_edge_color_8s, Grid, Out) :-
     append([0|BotInner], [0], BotRow),
     % interior rows
     numlist(0, H8, HRange),
-    maplist([IntR, FullRow]>>(
+    maplist({TopColor,BotColor,LeftColor,RightColor,H8,W8,RelE}/[IntR, FullRow]>>(
         numlist(0, W8, WRange),
-        maplist([IntC, V]>>(
+        maplist({TopColor,BotColor,LeftColor,RightColor,H8,W8,RelE,IntR}/[IntC, V]>>(
             ( member(IntR-IntC, RelE)
             -> ( IntR =:= 0, IntC =:= 0 -> V = 8
                ; IntR =:= 0, IntC =:= W8 -> V = 8
@@ -18556,9 +18556,9 @@ arc_transform(fill_rect_frames_by_parity, Grid, Out) :-
     sort(FillCellsRaw, FillCells),
 % ERC build output: keep all non-zero cells; fill interior 0-cells with frame color
     numlist(1, NR, AllRf),
-    maplist([Rf, OutRow]>>(
+    maplist({Grid,NC,FillCells}/[Rf, OutRow]>>(
         numlist(1, NC, AllCf),
-        maplist([Cf, Vf]>>(
+        maplist({Grid,FillCells,Rf}/[Cf, Vf]>>(
             arc_grid_at(Grid, Rf, Cf, InVf),
             ( InVf \= 0
             -> Vf = InVf
@@ -18623,9 +18623,9 @@ arc_transform(fill_sep_3diagonal_zones, Grid, Out) :-
     FillCellsDz3 \= [],
 % ERC build output: sep cells keep sep color; diagonal-zone cells get fill color; others zero
     numlist(1, NR, AllRdz3),
-    maplist([Rdz3, OutRow]>>(
+    maplist({Grid,NC,SepCD3,FillCellsDz3}/[Rdz3, OutRow]>>(
         numlist(1, NC, AllCdz3),
-        maplist([Cdz3, Vdz3]>>(
+        maplist({Grid,SepCD3,FillCellsDz3,Rdz3}/[Cdz3, Vdz3]>>(
             arc_grid_at(Grid, Rdz3, Cdz3, InVdz3),
             ( InVdz3 =:= SepCD3
             -> Vdz3 = SepCD3
@@ -18680,7 +18680,7 @@ arc_w36_complete_row(TemplRow, InRow, OutRow) :-
 % ERC build bijection: list of TemplateValue-PartialValue pairs
        maplist([TV3, PV3, TV3-PV3]>>true, PrefixFT, NonZerosFT, BijPairsFT),
 % ERC apply bijection to full template to produce extended row
-       maplist([TV4, OV4]>>(
+       maplist({BijPairsFT}/[TV4, OV4]>>(
            ( member(TV4-MV4, BijPairsFT) -> OV4 = MV4 ; OV4 = TV4 )
        ), TemplRow, OutRow)
 % ERC all-zero row: keep as-is
@@ -18753,9 +18753,9 @@ arc_transform(fill_blob_max_rects, Grid, Out) :-
     sort(FillRaw, FillCells),
 % ERC build output: fill-cells -> BlobC; other non-zero -> 0; zero stays 0
     numlist(1, NR, AllRmr),
-    maplist([Romr, OutRow]>>(
+    maplist({Grid,NC,BlobCmr,FillCells}/[Romr, OutRow]>>(
         numlist(1, NC, AllCmr),
-        maplist([Comr, Vomr]>>(
+        maplist({Grid,BlobCmr,FillCells,Romr}/[Comr, Vomr]>>(
             arc_grid_at(Grid, Romr, Comr, InVmr),
             ( InVmr =:= 0
             -> Vomr = 0
@@ -18895,9 +18895,9 @@ arc_induce_rule_pair(TrainingPairs, pair(Rule1, Rule2)) :-
 arc_recolor_grid(Mapping, InGrid, OutGrid) :-
     arc_grid_dims(InGrid, NR, NC),
     numlist(1, NR, Rs),
-    maplist([R, OutRow]>>(
+    maplist({Mapping,InGrid}/[R, OutRow]>>(
         nth1(R, InGrid, InRow),
-        maplist([InV, OutV]>>(
+        maplist({Mapping}/[InV, OutV]>>(
             member(InV-OutV, Mapping)
         ), InRow, OutRow)
     ), Rs, OutGrid),
@@ -18947,7 +18947,7 @@ arc_transform(reverse_concentric_layers, Grid, Out) :-
     MaxD >= 0,
 % ERC collect color for each depth: depth D has cell (D+1, D+1) in 1-indexed
     numlist(0, MaxD, Depths),
-    maplist([Drl, Drl-Crl]>>(
+    maplist({Grid}/[Drl, Drl-Crl]>>(
         Rrl is Drl + 1, Corl is Drl + 1,
         arc_grid_at(Grid, Rrl, Corl, Crl)
     ), Depths, DepthColors),
@@ -18963,9 +18963,9 @@ arc_transform(reverse_concentric_layers, Grid, Out) :-
     MaxIdxrl is NLayersrl - 1,
 % ERC build output: cell at depth D gets color of layer (MaxIdx - D)
     numlist(1, NR, AllRowsrl),
-    maplist([Rowrl, RowListrl]>>(
+    maplist({NR,NC,DepthColors,MaxIdxrl}/[Rowrl, RowListrl]>>(
         numlist(1, NC, AllColsrl),
-        maplist([Colrl, Vrl]>>(
+        maplist({NR,NC,DepthColors,MaxIdxrl,Rowrl}/[Colrl, Vrl]>>(
             Drl2 is min(min(Rowrl-1, NR-Rowrl), min(Colrl-1, NC-Colrl)),
             RDrl is MaxIdxrl - Drl2,
             member(RDrl-Vrl, DepthColors)
@@ -19039,9 +19039,9 @@ arc_transform(extend_zeros_in_bands, Grid, Out) :-
     sort(NewZerosListez, NewZerosez),
 % ERC build output: new zero positions become 0; others keep original
     numlist(1, NR, AllRowsez),
-    maplist([Rowez, RowListez]>>(
+    maplist({Grid,NC,NewZerosez}/[Rowez, RowListez]>>(
         numlist(1, NC, AllColsez),
-        maplist([Colez, Vez2]>>(
+        maplist({Grid,NewZerosez,Rowez}/[Colez, Vez2]>>(
             ( member(Rowez-Colez, NewZerosez) -> Vez2 = 0
             ; arc_grid_at(Grid, Rowez, Colez, Vez2)
             )
@@ -19093,9 +19093,9 @@ arc_transform(recolor_closed_rect_frames, Grid, Out) :-
     sort(FrameCellsListcrf, FrameCellscrf),
 % ERC build output: frame cells become 3; others unchanged
     numlist(1, NR, AllRowscrf),
-    maplist([Rowcrf, RowListcrf]>>(
+    maplist({Grid,NC,FrameCellscrf}/[Rowcrf, RowListcrf]>>(
         numlist(1, NC, AllColscrf),
-        maplist([Colcrf, Vcrf]>>(
+        maplist({Grid,FrameCellscrf,Rowcrf}/[Colcrf, Vcrf]>>(
             arc_grid_at(Grid, Rowcrf, Colcrf, InVcrf),
             ( member(Rowcrf-Colcrf, FrameCellscrf) -> Vcrf = 3
             ; Vcrf = InVcrf
@@ -19155,10 +19155,10 @@ arc_transform(draw_cross_from_spanning_pairs, Grid, Out) :-
     max_member(_-ACsp-DrawRowsCsp-DrawColsCsp, AnchorListCsp),
 % ERC build output: draw lines with anchor color, zero elsewhere
     numlist(1, NR, AllRowsCsp),
-    maplist([Rowcsp, RowListcsp]>>(
+    maplist({NC,ACsp,DrawRowsCsp,DrawColsCsp}/[Rowcsp, RowListcsp]>>(
 % ERC iterate columns
         numlist(1, NC, AllColsCsp),
-        maplist([Colcsp, Vcsp]>>(
+        maplist({ACsp,DrawRowsCsp,DrawColsCsp,Rowcsp}/[Colcsp, Vcsp]>>(
 % ERC assign anchor color if on a draw-row or draw-col else 0
             ( member(Rowcsp, DrawRowsCsp) -> Vcsp = ACsp
             ; member(Colcsp, DrawColsCsp) -> Vcsp = ACsp
@@ -19199,9 +19199,9 @@ arc_transform(fill_enclosed_zeros_with_4, Grid, Out) :-
     fez_bfs(Grid, NR, NC, BFrontierFez, BFrontierFez, ExteriorFez),
 % ERC build output: enclosed zeros become 4, rest unchanged
     numlist(1, NR, AllRowsFez),
-    maplist([Rowfez, RowListfez]>>(
+    maplist({Grid,NC,ExteriorFez}/[Rowfez, RowListfez]>>(
         numlist(1, NC, AllColsFez),
-        maplist([Colfez, Voutfez]>>(
+        maplist({Grid,ExteriorFez,Rowfez}/[Colfez, Voutfez]>>(
             arc_grid_at(Grid, Rowfez, Colfez, InVfez),
             ( InVfez =:= 0 ->
                 ( memberchk(Rowfez-Colfez, ExteriorFez) -> Voutfez = 0
@@ -19257,13 +19257,13 @@ arc_transform(stamp_pattern_self_expand, Grid, Out) :-
     OutNR is NR * NR, OutNC is NC * NC,
 % ERC build output grid
     numlist(1, OutNR, AllOutRowsSpse),
-    maplist([OutRowSpse, OutRowListSpse]>>(
+    maplist({Grid,NR,NC,OutNC}/[OutRowSpse, OutRowListSpse]>>(
 % ERC determine which meta-row (block row) this output row belongs to
         MetaRowSpse is (OutRowSpse - 1) // NR + 1,
 % ERC determine which sub-row within the block
         SubRowSpse is (OutRowSpse - 1) mod NR + 1,
         numlist(1, OutNC, AllOutColsSpse),
-        maplist([OutColSpse, OutVSpse]>>(
+        maplist({Grid,NC,MetaRowSpse,SubRowSpse}/[OutColSpse, OutVSpse]>>(
 % ERC determine which meta-col (block col) this output col belongs to
             MetaColSpse is (OutColSpse - 1) // NC + 1,
 % ERC determine which sub-col within the block
@@ -19521,11 +19521,11 @@ mtsb_grid_from_cells(Cells, NR, NC, Grid) :-
 % ERC row index list
     numlist(0, NRm1, RowsMtsb),
 % ERC map each row index to a row list
-    maplist([R, RowList]>>(
+    maplist({Cells,NCm1}/[R, RowList]>>(
 % ERC col index list for this row
         numlist(0, NCm1, ColsMtsb),
 % ERC map each col index to a cell value
-        maplist([C, V]>>(
+        maplist({Cells,R}/[C, V]>>(
 % ERC look up cell value; default to 0
             ( member(R-C-V, Cells) -> true ; V = 0 )
         ), ColsMtsb, RowList)
@@ -19574,9 +19574,9 @@ arc_transform(extract_max_seed_block, Grid, Out) :-
     min_list(CsEmsb, MinCEmsb), max_list(CsEmsb, MaxCEmsb),
 % ERC extract subgrid from bounding box
     numlist(MinREmsb, MaxREmsb, OutRowsEmsb),
-    maplist([RowEmsb, RowListEmsb]>>(
+    maplist({Grid,MinCEmsb,MaxCEmsb}/[RowEmsb, RowListEmsb]>>(
         numlist(MinCEmsb, MaxCEmsb, OutColsEmsb),
-        maplist([ColEmsb, VoutEmsb]>>(
+        maplist({Grid,RowEmsb}/[ColEmsb, VoutEmsb]>>(
             arc_grid_at(Grid, RowEmsb, ColEmsb, VoutEmsb)
         ), OutColsEmsb, RowListEmsb)
     ), OutRowsEmsb, Out),
@@ -19655,9 +19655,9 @@ arc_transform(extract_solid_rect, Grid, Out) :-
     max_member(_-VEsr-R1esr-R2esr-C1esr-C2esr, RectsEsr),
 % ERC build output: zeros everywhere except the solid rectangle
     numlist(1, NR, AllRowsEsr),
-    maplist([RowEsr, RowListEsr]>>(
+    maplist({NC,VEsr,R1esr,R2esr,C1esr,C2esr}/[RowEsr, RowListEsr]>>(
         numlist(1, NC, AllColsEsr),
-        maplist([ColEsr, VoutEsr]>>(
+        maplist({VEsr,R1esr,R2esr,C1esr,C2esr,RowEsr}/[ColEsr, VoutEsr]>>(
             ( RowEsr >= R1esr, RowEsr =< R2esr,
               ColEsr >= C1esr, ColEsr =< C2esr ->
                 VoutEsr = VEsr
@@ -19697,8 +19697,8 @@ arc_transform(color_block_to_grid, Grid, Out) :-
 % ERC require at least two col bands (so output has more than one column)
     ColBandStarts = [_,_|_],
 % ERC build output: one row per row-band, one cell per col-band
-    maplist([_RowRepCbtg-BandSig, OutRow]>>(
-        maplist([CStart, OutV]>>(
+    maplist({ColBandStarts}/[_RowRepCbtg-BandSig, OutRow]>>(
+        maplist({BandSig}/[CStart, OutV]>>(
 % ERC find the color that covers this col-band start position
             cbg_color_at(BandSig, CStart, OutV)
         ), ColBandStarts, OutRow)
@@ -19756,9 +19756,9 @@ arc_transform(wrap_isolated_dots(ColorMap), Grid, Out) :-
     Grid = [GRwid1|_], length(GRwid1, NC), NC =< 30,
 % ERC build output row by row
     numlist(1, NR, AllRowsWid),
-    maplist([Rwid2, OutRow]>>(
+    maplist({ColorMap,Grid,NR,NC}/[Rwid2, OutRow]>>(
         numlist(1, NC, AllColsWid),
-        maplist([Cwid2, Vout]>>(
+        maplist({ColorMap,Grid,NR,NC,Rwid2}/[Cwid2, Vout]>>(
             arc_grid_at(Grid, Rwid2, Cwid2, Vin),
             ( Vin \= 0 ->
 % ERC this cell is a dot - preserve its color
@@ -19825,9 +19825,9 @@ arc_transform(rectangle_frame_to_interior, Grid, Out) :-
     InteriorCells \= [],
 % ERC build output: 0 everywhere except interior cells which become 3
     numlist(1, NR, AllRowsRfti),
-    maplist([Rrfti2, OutRow]>>(
+    maplist({NC,InteriorCells}/[Rrfti2, OutRow]>>(
         numlist(1, NC, AllColsRfti),
-        maplist([Crfti2, Vout]>>(
+        maplist({InteriorCells,Rrfti2}/[Crfti2, Vout]>>(
             ( member(Rrfti2-Crfti2, InteriorCells) ->
                 Vout = 3
             ; Vout = 0
@@ -19883,9 +19883,9 @@ arc_transform(move_cross_by_dot_count, Grid, Out) :-
     NewVCol >= 1, NewVCol =< NC,
 % ERC build output: zeros except the new cross
     numlist(1, NR, AllRowsMcdc),
-    maplist([Rmcdc, OutRow]>>(
+    maplist({NC,CrossColor,NewHRow,NewVCol}/[Rmcdc, OutRow]>>(
         numlist(1, NC, AllColsMcdc),
-        maplist([Cmcdc, Vout]>>(
+        maplist({CrossColor,NewHRow,NewVCol,Rmcdc}/[Cmcdc, Vout]>>(
             ( Rmcdc =:= NewHRow -> Vout = CrossColor
             ; Cmcdc =:= NewVCol -> Vout = CrossColor
             ; Vout = 0
@@ -19934,9 +19934,9 @@ arc_transform(color_blobs_from_header, Grid, Out) :-
     ColoredCells \= [],
 % ERC build output: replace 5s with their blob color, keep everything else
     numlist(1, NR, AllRowsCbfh),
-    maplist([Rcbfh2, OutRow]>>(
+    maplist({Grid,NC,ColoredCells}/[Rcbfh2, OutRow]>>(
         numlist(1, NC, AllColsCbfh),
-        maplist([Ccbfh2, Vout]>>(
+        maplist({Grid,ColoredCells,Rcbfh2}/[Ccbfh2, Vout]>>(
             ( member(Rcbfh2-Ccbfh2-Vout, ColoredCells) ->
                 true
             ; arc_grid_at(Grid, Rcbfh2, Ccbfh2, Vout)
@@ -20004,8 +20004,8 @@ arc_transform(denoise_by_col_mode, Grid, Out) :-
     NoiseCells \= [],
 % ERC build output: each cell gets its column's modal color
     numlist(1, NR, AllRowsDcm),
-    maplist([Rdcm2, OutRow]>>(
-        maplist([Cdcm, Vout]>>(
+    maplist({AllColsDcm,ColModes}/[Rdcm2, OutRow]>>(
+        maplist({ColModes}/[Cdcm, Vout]>>(
             member(Cdcm-Vout, ColModes)
         ), AllColsDcm, OutRow)
     ), AllRowsDcm, Out),
@@ -20130,9 +20130,9 @@ arc_transform(bracket_arrows, Grid, Out) :-
     )),
 % ERC build output
     numlist(1, NR, AllRowsBA),
-    maplist([Rout, RowOut]>>(
+    maplist({Grid,NC,AllNewBA}/[Rout, RowOut]>>(
         numlist(1, NC, AllColsBA),
-        maplist([Cout, Vout]>>(
+        maplist({Grid,AllNewBA,Rout}/[Cout, Vout]>>(
             ( member(Rout-Cout-Vnew, AllNewBA) -> Vout = Vnew
             ; arc_grid_at(Grid, Rout, Cout, Vout)
             )
@@ -20184,9 +20184,9 @@ arc_transform(fill_solid_rect_interior, Grid, Out) :-
     AllInnerFS \= [],
 % ERC build output: fill interior cells with 2
     numlist(1, NR, AllRowsFSRI),
-    maplist([Rout, RowOut]>>(
+    maplist({Grid,NC,AllInnerFS}/[Rout, RowOut]>>(
         numlist(1, NC, AllColsFSRI),
-        maplist([Cout, Vout]>>(
+        maplist({Grid,AllInnerFS,Rout}/[Cout, Vout]>>(
             ( member(Rout-Cout-2, AllInnerFS) -> Vout = 2
             ; arc_grid_at(Grid, Rout, Cout, Vout)
             )
@@ -20261,9 +20261,9 @@ arc_transform(reflect_half_pattern, Grid, Out) :-
     AllTranslated \= [],
 % ERC build output: original grid plus tiled copies
     numlist(1, NR, AllRowsRHP),
-    maplist([Rout, RowOut]>>(
+    maplist({Grid,NC,AllTranslated}/[Rout, RowOut]>>(
         numlist(1, NC, AllColsRHP),
-        maplist([Cout, Vout]>>(
+        maplist({Grid,AllTranslated,Rout}/[Cout, Vout]>>(
             ( member(Rout-Cout-Vt, AllTranslated) -> Vout = Vt
             ; arc_grid_at(Grid, Rout, Cout, Vout)
             )
@@ -20333,9 +20333,9 @@ arc_transform(fill_hollow_rect_by_size, Grid, Out) :-
     Frames \= [],
 % ERC build output: fill each frame's interior
     numlist(1, NR, AllRowsFHR),
-    maplist([Rout, RowOut]>>(
+    maplist({Grid,NC,Frames}/[Rout, RowOut]>>(
         numlist(1, NC, AllColsFHR),
-        maplist([Cout, Vout]>>(
+        maplist({Grid,Frames,Rout}/[Cout, Vout]>>(
             ( member(R1x-C1x-R2x-C2x-Fx, Frames),
               R1x1 is R1x+1, R2x1 is R2x-1,
               C1x1 is C1x+1, C2x1 is C2x-1,
@@ -20387,9 +20387,9 @@ arc_transform(l_path_connect, Grid, Out) :-
     AllLP \= [],
 % ERC build output
     numlist(1, NR, AllRowsLP),
-    maplist([Rout, RowOut]>>(
+    maplist({Grid,NC,AllLP}/[Rout, RowOut]>>(
         numlist(1, NC, AllColsLP),
-        maplist([Cout, Vout]>>(
+        maplist({Grid,AllLP,Rout}/[Cout, Vout]>>(
             ( member(Rout-Cout-Vlpn, AllLP) -> Vout = Vlpn
             ; arc_grid_at(Grid, Rout, Cout, Vout)
             )
@@ -20455,9 +20455,9 @@ arc_transform(column_seeds_deflect, Grid, Out) :-
     AllNew2 \= [],
 % ERC build output
     numlist(1, NR, AllRowsCSD),
-    maplist([Rout, RowOut]>>(
+    maplist({Grid,NC,AllNew2}/[Rout, RowOut]>>(
         numlist(1, NC, AllColsCSD),
-        maplist([Cout, Vout]>>(
+        maplist({Grid,AllNew2,Rout}/[Cout, Vout]>>(
             ( member(Rout-Cout-2, AllNew2) -> Vout = 2
             ; arc_grid_at(Grid, Rout, Cout, Vout)
             )
@@ -20538,9 +20538,9 @@ arc_transform(fill_u_frame_stream, Grid, Out) :-
     AllNewUF \= [],
 % ERC build output
     numlist(1, NR, AllRowsUFS),
-    maplist([Rout, RowOut]>>(
+    maplist({Grid,NC,AllNewUF}/[Rout, RowOut]>>(
         numlist(1, NC, AllColsUFS),
-        maplist([Cout, Vout]>>(
+        maplist({Grid,AllNewUF,Rout}/[Cout, Vout]>>(
             ( member(Rout-Cout-8, AllNewUF) -> Vout = 8
             ; arc_grid_at(Grid, Rout, Cout, Vout)
             )
@@ -20585,9 +20585,9 @@ arc_transform(color_groups_by_size, Grid, Out) :-
     append([CellsL, CellsM, CellsS], AllNewCG),
 % ERC build output
     numlist(1, NR, AllRowsCG),
-    maplist([Rout, RowOut]>>(
+    maplist({Grid,NC,AllNewCG}/[Rout, RowOut]>>(
         numlist(1, NC, AllColsCG),
-        maplist([Cout, Vout]>>(
+        maplist({Grid,AllNewCG,Rout}/[Cout, Vout]>>(
             ( member(Rout-Cout-Vcg, AllNewCG) -> Vout = Vcg
             ; arc_grid_at(Grid, Rout, Cout, Vout)
             )
@@ -20665,9 +20665,9 @@ arc_transform(l_path_2to3, Grid, Out) :-
     AllSeg23 \= [],
 % ERC build output grid
     numlist(1, NR, AllRows23),
-    maplist([Rout23, RowOut23]>>(
+    maplist({Grid,NC23,AllSeg23}/[Rout23, RowOut23]>>(
         numlist(1, NC23, AllCols23),
-        maplist([Cout23, Vout23]>>(
+        maplist({Grid,AllSeg23,Rout23}/[Cout23, Vout23]>>(
             ( member(Rout23-Cout23-Vn23, AllSeg23) -> Vout23 = Vn23
             ; arc_grid_at(Grid, Rout23, Cout23, Vout23)
             )
@@ -20755,9 +20755,9 @@ arc_transform(eject_corner_markers, Grid, Out) :-
                   ExTRRe-ExTRCe-VBLecm, ExTLRe-ExTLCe-VBRecm],
 % ERC build output grid
     numlist(1, NR, AllRowsEcm),
-    maplist([Routecm, RowOutecm]>>(
+    maplist({Grid,NCecm,ChangesEcm}/[Routecm, RowOutecm]>>(
         numlist(1, NCecm, AllColsEcm),
-        maplist([Coutecm, Voutecm]>>(
+        maplist({Grid,ChangesEcm,Routecm}/[Coutecm, Voutecm]>>(
             ( member(Routecm-Coutecm-Vnecm, ChangesEcm) -> Voutecm = Vnecm
             ; arc_grid_at(Grid, Routecm, Coutecm, Voutecm)
             )
@@ -20817,9 +20817,9 @@ arc_transform(self_similar_tile, Grid, Out) :-
     AllSstCells = [_|_],
 % ERC build output grid
     numlist(1, NR, AllRowsSst),
-    maplist([Routsst, RowOutsst]>>(
+    maplist({Grid,NCsst,AllSstCells}/[Routsst, RowOutsst]>>(
         numlist(1, NCsst, AllColsSst),
-        maplist([Coutsst, Voutsst]>>(
+        maplist({Grid,AllSstCells,Routsst}/[Coutsst, Voutsst]>>(
             ( member(Routsst-Coutsst-Vnsst, AllSstCells) -> Voutsst = Vnsst
             ; arc_grid_at(Grid, Routsst, Coutsst, Voutsst)
             )
@@ -20889,9 +20889,9 @@ arc_transform(attract_to_center, Grid, Out) :-
     append(ClearsList, AddsList, AllChangesAtc),
 % ERC build output grid
     numlist(1, NR, AllRowsAtc),
-    maplist([Routatc, RowOutatc]>>(
+    maplist({Grid,NColatc,AllChangesAtc}/[Routatc, RowOutatc]>>(
         numlist(1, NColatc, AllColsAtc),
-        maplist([Coutatc, Voutatc]>>(
+        maplist({Grid,AllChangesAtc,Routatc}/[Coutatc, Voutatc]>>(
             ( member(Routatc-Coutatc-Vnatc, AllChangesAtc) -> Voutatc = Vnatc
             ; arc_grid_at(Grid, Routatc, Coutatc, Voutatc)
             )
@@ -20974,9 +20974,9 @@ arc_transform(inner_gap_fill, Grid, Out) :-
     FillSet \= [],
 % ERC build output grid: fill gap cells with 8, keep all others unchanged
     numlist(1, NRigf, AllRsigf),
-    maplist([Routigf, RowOutigf]>>(
+    maplist({Grid,NCigf,FillSet}/[Routigf, RowOutigf]>>(
         numlist(1, NCigf, AllCsigf),
-        maplist([Coutigf, Voutigf]>>(
+        maplist({Grid,FillSet,Routigf}/[Coutigf, Voutigf]>>(
             ( member(Routigf-Coutigf, FillSet) -> Voutigf = 8
             ; arc_grid_at(Grid, Routigf, Coutigf, Voutigf)
             )
@@ -21071,9 +21071,9 @@ arc_transform(fill_periodic_holes, Grid, Out) :-
     PhaseMapfph \= [],
 % ERC build output: fill each 0 from the phase map by (PhR, C) lookup
     numlist(1, NRfph, AllRsfph),
-    maplist([Routfph, RowOutfph]>>(
+    maplist({Grid,NCfph,PRfph,PhaseMapfph}/[Routfph, RowOutfph]>>(
         numlist(1, NCfph, AllCsfph),
-        maplist([Coutfph, Voutfph]>>(
+        maplist({Grid,PRfph,PhaseMapfph,Routfph}/[Coutfph, Voutfph]>>(
             arc_grid_at(Grid, Routfph, Coutfph, Vcurrfph),
             ( Vcurrfph \= 0 ->
                 Voutfph = Vcurrfph
@@ -21142,8 +21142,8 @@ arc_transform(fill_max_zero_cross, Grid, Out) :-
 % ERC collect col indices that hit the max
     findall(Cfmzc3, member(Cfmzc3-MaxColZfmzc, ColZCountsfmzc), MaxColsfmzc),
 % ERC build output replacing 0 in max rows/cols with 3
-    maplist([Routfmzc, RowOutfmzc]>>(
-        maplist([Coutfmzc, Voutfmzc]>>(
+    maplist({Grid,MaxRowsfmzc,AllCsfmzc,MaxColsfmzc}/[Routfmzc, RowOutfmzc]>>(
+        maplist({Grid,MaxRowsfmzc,MaxColsfmzc,Routfmzc}/[Coutfmzc, Voutfmzc]>>(
 % ERC read original cell value
             arc_grid_at(Grid, Routfmzc, Coutfmzc, Vinfmzc),
 % ERC cell is 0 in a max-zero row or col: set to 3; else keep original
@@ -21216,8 +21216,8 @@ arc_transform(two_to_wall_expand, Grid, Out) :-
     ), FrameCellsttwe),
 % ERC build output: halo-8 wins, then wall-centre-2, then fill-2, else keep
     numlist(1, NRttwe, AllRttwe), numlist(1, NCttwe, AllCttwe),
-    maplist([Ro, RowO]>>(
-        maplist([Co, Vo]>>(
+    maplist({Grid,AllFillCellsttwe,WallCentersttwe,FrameCellsttwe,AllCttwe}/[Ro, RowO]>>(
+        maplist({Grid,AllFillCellsttwe,WallCentersttwe,FrameCellsttwe,Ro}/[Co, Vo]>>(
 % ERC read original cell value
             arc_grid_at(Grid, Ro, Co, Vinttwe),
 % ERC priority: halo cell -> 8; wall centre -> 2; fill cell -> 2; else keep
@@ -21282,11 +21282,11 @@ arc_transform(color_5_by_stripe, Grid, Out) :-
 % ERC enumerate rows and cols for maplist
     numlist(1, NRcsbs, AllRcsbs), numlist(1, NCcsbs, AllCcsbs),
 % ERC build output grid: 5 -> stripe value, else keep original
-    maplist([Rocsbs, RowOcsbs]>>(
+    maplist({Grid,AllCcsbs}/[Rocsbs, RowOcsbs]>>(
 % ERC get stripe value for this row from col 1
         arc_grid_at(Grid, Rocsbs, 1, StrVcsbs),
 % ERC map each column cell
-        maplist([Cocsbs, Vocsbs]>>(
+        maplist({Grid,Rocsbs,StrVcsbs}/[Cocsbs, Vocsbs]>>(
 % ERC read original cell value
             arc_grid_at(Grid, Rocsbs, Cocsbs, Vincsbs),
 % ERC replace 5 with stripe value; keep all other values
@@ -21397,8 +21397,8 @@ arc_transform(expand_2_in_3_blob, Grid, Out) :-
 % ERC build col index list
     numlist(1, NCe23b, AllCse23b),
 % ERC construct output: apply arm fills, keep all other cells unchanged
-    maplist([Ro23b, RowOut23b]>>(
-        maplist([Co23b, Vo23b]>>(
+    maplist({Grid,Armse23b,AllCse23b}/[Ro23b, RowOut23b]>>(
+        maplist({Grid,Armse23b,Ro23b}/[Co23b, Vo23b]>>(
             arc_grid_at(Grid, Ro23b, Co23b, Vin23b),
             ( e23b_cell_fill(Armse23b, Ro23b, Co23b, Vfill23b) ->
                 Vo23b = Vfill23b
@@ -21598,8 +21598,8 @@ arc_transform(connect_markers_to_blob, Grid, Out) :-
 % ERC build output: apply fills on top of original grid
     numlist(1, NRcmtb, AllRscmtb),
     numlist(1, NCcmtb, AllCscmtb),
-    maplist([Rocmtb, RowOcmtb]>>(
-        maplist([Cocmtb, Vocmtb]>>(
+    maplist({Grid,Fillscmtb,AllCscmtb}/[Rocmtb, RowOcmtb]>>(
+        maplist({Grid,Fillscmtb,Rocmtb}/[Cocmtb, Vocmtb]>>(
             arc_grid_at(Grid, Rocmtb, Cocmtb, Vincmtb),
             ( cmtb_apply_fills(Fillscmtb, Rocmtb, Cocmtb, Vfcmtb) ->
                 Vocmtb = Vfcmtb
@@ -21705,8 +21705,8 @@ arc_transform(extend_period_pattern_shifted, Grid, Out) :-
     numlist(1, NRepps, AllRsepps),
     numlist(1, NCepps, AllCsepps),
 % ERC output: tile the cycle-shifted pattern across the whole grid
-    maplist([Roepps, RowOepps]>>(
-        maplist([Coepps, Voepps]>>(
+    maplist({Grid,Pcepps,Prepps,Cycleepps,AllCsepps}/[Roepps, RowOepps]>>(
+        maplist({Grid,Pcepps,Prepps,Cycleepps,Roepps}/[Coepps, Voepps]>>(
 % ERC map (R,C) back to tile position using periods
             Rtepps is ((Roepps - 1) mod Prepps) + 1,
             Ctepps is ((Coepps - 1) mod Pcepps) + 1,
@@ -21789,8 +21789,8 @@ arc_transform(frame_via_markers, Grid, Out) :-
 % ERC build output: copy grid and add outer frame cells
     numlist(1, NRfvm, AllRsfvm),
     numlist(1, NCfvm, AllCsfvm),
-    maplist([Rofvm, RowOfvm]>>(
-        maplist([Cofvm, Vofvm]>>(
+    maplist({Grid,OFR0fvm,OFR1fvm,OFC0fvm,OFC1fvm,FColorfvm,AllCsfvm}/[Rofvm, RowOfvm]>>(
+        maplist({Grid,OFR0fvm,OFR1fvm,OFC0fvm,OFC1fvm,FColorfvm,Rofvm}/[Cofvm, Vofvm]>>(
             arc_grid_at(Grid, Rofvm, Cofvm, Vinfvm),
             ( fvm_on_frame(Rofvm, Cofvm, OFR0fvm, OFR1fvm, OFC0fvm, OFC1fvm) ->
                 Vofvm = FColorfvm
@@ -21853,8 +21853,8 @@ arc_transform(grid_cell_hflip, Grid, Out) :-
     length(RowRepsgchf, NRCgchf), NRCgchf >= 2,
     length(ColRepsgchf, NCCgchf), NCCgchf >= 2,
 % ERC extract cell-value grid
-    maplist([Rrepgchf, CellRowgchf]>>(
-        maplist([Crepgchf, FValgchf]>>(
+    maplist({Grid,Dgchf,ColRepsgchf}/[Rrepgchf, CellRowgchf]>>(
+        maplist({Grid,Dgchf,Rrepgchf}/[Crepgchf, FValgchf]>>(
             arc_grid_at(Grid, Rrepgchf, Crepgchf, Vcelgchf),
             ( Vcelgchf \= Dgchf -> FValgchf = Vcelgchf ; FValgchf = 0 )
         ), ColRepsgchf, CellRowgchf)
@@ -21889,7 +21889,7 @@ arc_transform(l_shapes_to_quads, Grid, Out) :-
 % ERC must have exactly 4 colors
     length(AllColorslstq, 4),
 % ERC each color has exactly 3 cells forming a 2x2-bounded L-shape
-    maplist([Clstq, Clstq-Patlstq]>>(
+    maplist({Grid,NRlstq,NClstq}/[Clstq, Clstq-Patlstq]>>(
         findall(R3lstq-C3lstq,
             (between(1,NRlstq,R3lstq), between(1,NClstq,C3lstq),
              arc_grid_at(Grid,R3lstq,C3lstq,Clstq)), Cells3lstq),
@@ -21904,8 +21904,8 @@ arc_transform(l_shapes_to_quads, Grid, Out) :-
 % ERC build 4x4 output
     numlist(1, 4, Rows4lstq),
     numlist(1, 4, Cols4lstq),
-    maplist([Rout, RowOut]>>(
-        maplist([Cout, Vout]>>(
+    maplist({ShapeInfolstq,Cols4lstq}/[Rout, RowOut]>>(
+        maplist({ShapeInfolstq,Rout}/[Cout, Vout]>>(
             lstq_output_cell(ShapeInfolstq, Rout, Cout, Vout)
         ), Cols4lstq, RowOut)
     ), Rows4lstq, Out),
@@ -21981,20 +21981,20 @@ arc_transform(colored_lines_sort, Grid, Out) :-
     % Require a 5-block to be present in the grid.
     flatten(Grid, Flatcls), member(5, Flatcls),
     % Try horizontal orientation: all cells of each color share one row.
-    ( maplist([C]>>(
+    ( maplist({Grid}/[C]>>(
           findall(R, (nth1(R, Grid, Rowx), member(C, Rowx)), Rscls),
           sort(Rscls, [_])
       ), Colorscls) ->
       Orientcls = row
     % Try vertical orientation: all cells of each color share one column.
-    ; maplist([C]>>(
+    ; maplist({Grid}/[C]>>(
           findall(Cc, (member(Rowcc, Grid), nth1(Cc, Rowcc, C)), Cscls),
           sort(Cscls, [_])
       ), Colorscls),
       Orientcls = col
     ),
     % Get representative position for each color.
-    maplist([Cc2, Pos-Cc2]>>(
+    maplist({Grid,Orientcls}/[Cc2, Pos-Cc2]>>(
         ( Orientcls = row ->
             findall(R3, (nth1(R3, Grid, Rv3), member(Cc2, Rv3)), Rs3cls),
             Rs3cls = [Pos|_]
@@ -22010,14 +22010,14 @@ arc_transform(colored_lines_sort, Grid, Out) :-
     numlist(1, Ncls, NsClsidx),
     ( Orientcls = row ->
         % Each output row i is filled with the ith sorted color.
-        maplist([I, ORow]>>(
+        maplist({Ncls,SortedColorscls}/[I, ORow]>>(
             nth1(I, SortedColorscls, OC),
             length(ORow, Ncls),
             maplist(=(OC), ORow)
         ), NsClsidx, Out)
     ;   % Each output column j is one color; build the shared row template.
         length(OutRowcls, Ncls),
-        maplist([I, OC]>>(nth1(I, SortedColorscls, OC)), NsClsidx, OutRowcls),
+        maplist({SortedColorscls}/[I, OC]>>(nth1(I, SortedColorscls, OC)), NsClsidx, OutRowcls),
         length(Out, Ncls),
         maplist(=(OutRowcls), Out)
     ), !.
@@ -22041,14 +22041,14 @@ arc_transform(stamp_frame_colorize, Grid, Out) :-
     % Require exactly 5 distinct colors.
     length(Colorssfc, 5),
     % Separate horizontal colors (appear in exactly one row each).
-    include([C]>>(
+    include({Grid}/[C]>>(
         findall(R, (nth1(R, Grid, Rx), member(C, Rx)), Rsh),
         sort(Rsh, [_])
     ), Colorssfc, HorizCssfc),
     % Require exactly 2 horizontal colors.
     length(HorizCssfc, 2),
     % Separate vertical colors (appear in exactly one column each).
-    include([C]>>(
+    include({Grid}/[C]>>(
         findall(Cc, (member(Rv, Grid), nth1(Cc, Rv, C)), Csv),
         sort(Csv, [_])
     ), Colorssfc, VertCssfc),
@@ -22119,8 +22119,8 @@ arc_transform(stamp_frame_colorize, Grid, Out) :-
     OutWsfc is IntWsfc + 2,
     numlist(1, OutHsfc, ORssfc),
     numlist(1, OutWsfc, OCssfc),
-    maplist([Orsfc, ORowsfc]>>(
-        maplist([Ocsfc, OValsfc]>>(
+    maplist({Grid,PatColorsfc,TopColsfc,BotColsfc,LeftColsfc,RightColsfc,IntHsfc,IntWsfc,PatR0sfc,PatC0sfc,OutHsfc,OutWsfc,OCssfc}/[Orsfc, ORowsfc]>>(
+        maplist({Grid,PatColorsfc,TopColsfc,BotColsfc,LeftColsfc,RightColsfc,IntHsfc,IntWsfc,PatR0sfc,PatC0sfc,OutHsfc,OutWsfc,Orsfc}/[Ocsfc, OValsfc]>>(
             % Convert to 0-indexed.
             Risfc is Orsfc - 1,
             Cisfc is Ocsfc - 1,
@@ -22194,12 +22194,12 @@ arc_transform(merge_sym_patterns, Grid, Out) :-
     Colorsmsp \= [],
     length(Colorsmsp, NCmsp2), NCmsp2 >= 2, NCmsp2 =< 6,
     % Each non-background color must have exactly 4 cells.
-    maplist([Cm]>>(
+    maplist({Grid}/[Cm]>>(
         findall(R-C, (nth1(R, Grid, Rw), nth1(C, Rw, Cm)), Cells4),
         length(Cells4, 4)
     ), Colorsmsp),
     % Classify each color as rect or diam and compute dR/dC.
-    maplist([Cm, msp_spec(Cm, DR, DC, Shape)]>>(
+    maplist({Grid}/[Cm, msp_spec(Cm, DR, DC, Shape)]>>(
         findall(R-C, (nth1(R, Grid, Rw), nth1(C, Rw, Cm)), Cells4),
         msort(Cells4, [P1msp, P2msp, P3msp, P4msp]),
         P1msp = R1m-C1m, P2msp = R2m-C2m,
@@ -22228,8 +22228,8 @@ arc_transform(merge_sym_patterns, Grid, Out) :-
     OutNm1 is OutNmsp - 1,
     numlist(0, OutNm1, Idxsmsp),
     % Build output row by row.
-    maplist([Or, ORow]>>(
-        maplist([Oc, OVal]>>(
+    maplist({Bgmsp,Specsmsp,Centermsp,Idxsmsp}/[Or, ORow]>>(
+        maplist({Bgmsp,Specsmsp,Centermsp,Or}/[Oc, OVal]>>(
             % Check if any spec places a color at (Or,Oc).
             ( member(msp_spec(Cmsp, DRmsp, DCmsp, Shapemsp), Specsmsp),
               msp_hit(Shapemsp, Or, Oc, Centermsp, DRmsp, DCmsp) ->
@@ -22296,7 +22296,7 @@ arc_transform(stamp_into_5blocks, Grid, Out) :-
     % Require at least one 5-component.
     Compssib \= [],
     % Each component must be a rectangle of same size as source.
-    maplist([Comp]>>(
+    maplist({SrcHsib,SrcWsib}/[Comp]>>(
         findall(R, member(R-_, Comp), CRs),
         findall(C, member(_-C, Comp), CCs),
         min_list(CRs, CR0), max_list(CRs, CR1),
@@ -22310,8 +22310,8 @@ arc_transform(stamp_into_5blocks, Grid, Out) :-
     % Build output: copy grid, replace each 5-cell using source.
     numlist(1, NRsib, AllRssib),
     numlist(1, NCsib, AllCssib),
-    maplist([R, OutRow]>>(
-        maplist([C, OV]>>(
+    maplist({Grid,SR0,SC0,Compssib,AllCssib}/[R, OutRow]>>(
+        maplist({Grid,R,SR0,SC0,Compssib}/[C, OV]>>(
             arc_grid_at(Grid, R, C, InV),
             ( InV =:= 5 ->
                 sib_src_val(Grid, Compssib, SR0, SC0, R, C, OV)
@@ -22377,9 +22377,9 @@ arc_transform(five_2x2_to_8_else_2, Grid, Out) :-
     % Build column index list.
     numlist(1, NC5v2, AllCs5v2),
     % Map over every cell to produce the output.
-    maplist([R5v2, OutRow5v2]>>(
+    maplist({Grid,AllCs5v2}/[R5v2, OutRow5v2]>>(
         % Map over every column in this row.
-        maplist([C5v2, OV5v2]>>(
+        maplist({Grid,R5v2}/[C5v2, OV5v2]>>(
             % Read current cell value.
             arc_grid_at(Grid, R5v2, C5v2, V5v2),
             % Decide output value.
@@ -22443,15 +22443,15 @@ arc_transform(enclosed_1s_to_8, Grid, Out) :-
     % Find connected components of 1-cells via BFS.
     e1t8_comps(All1s, Grid, NRe1, NCe1, Comps1),
     % Keep only components that are adjacent to at least one enclosed cell.
-    include([Comp]>>(e1t8_encloses_check(Comp, Enclosed)), Comps1, ClosedComps),
+    include({Enclosed}/[Comp]>>(e1t8_encloses_check(Comp, Enclosed)), Comps1, ClosedComps),
     % Require at least one closed component.
     ClosedComps \= [],
     % Flatten closed components to a single set of cells to recolor.
     flatten(ClosedComps, ClosedCells),
     % Build output: replace closed 1-cells with 8, keep everything else.
     numlist(1, NRe1, AllRse1), numlist(1, NCe1, AllCse1),
-    maplist([R, OutRow]>>(
-        maplist([C, OV]>>(
+    maplist({Grid,ClosedCells,AllCse1}/[R, OutRow]>>(
+        maplist({Grid,R,ClosedCells}/[C, OV]>>(
             % Read cell value.
             arc_grid_at(Grid, R, C, Ve1),
             % Recolor closed 1-cells; pass all others through.
@@ -22568,14 +22568,14 @@ arc_transform(snap_5s_to_block, Grid, Out) :-
     % Require at least one 5-cell.
     Fives \= [],
     % Map each source 5 to its nearest ring cell.
-    maplist([FR-FC, FR-FC-NearR-NearC]>>(
+    maplist({Ring}/[FR-FC, FR-FC-NearR-NearC]>>(
         % Find nearest ring cell by Manhattan distance (lex tie-break).
         s5b_nearest(FR, FC, Ring, NearR-NearC)
     ), Fives, FivesMap),
     % Build output.
     numlist(1, NRs5, AllRss5), numlist(1, NCs5, AllCss5),
-    maplist([R, OutRow]>>(
-        maplist([C, OV]>>(
+    maplist({Grid,FivesMap,AllCss5}/[R, OutRow]>>(
+        maplist({Grid,R,FivesMap}/[C, OV]>>(
             % Read original value.
             arc_grid_at(Grid, R, C, Vs5),
             % Target positions take priority; then clear original 5-sources.
@@ -22590,7 +22590,7 @@ arc_transform(snap_5s_to_block, Grid, Out) :-
 % Ties broken by msort which sorts (Dist-(R-C)) lexicographically.
 s5b_nearest(FR, FC, Ring, BestR-BestC) :-
     % Compute distances to all ring cells.
-    maplist([RR-RC, Dist-(RR-RC)]>>(Dist is abs(FR - RR) + abs(FC - RC)), Ring, Dists),
+    maplist({FR,FC}/[RR-RC, Dist-(RR-RC)]>>(Dist is abs(FR - RR) + abs(FC - RC)), Ring, Dists),
     % Sort ascending by distance then by row/col.
     msort(Dists, [_-(BestR-BestC)|_]).
 
@@ -22633,8 +22633,8 @@ arc_transform(l_shape_compact, Grid, Out) :-
     lsc_move_block(WideBlkLsc, ArmLsc, ArmDirLsc, ArmLenLsc, NewWideLsc),
     % Build output: anchor stays; wide block at new position; arm cells cleared.
     numlist(1, NRlsc, AllRslsc), numlist(1, NClsc, AllCslsc),
-    maplist([R, OutRow]>>(
-        maplist([C, OV]>>(
+    maplist({Grid,AnchorLsc,AnchorCLsc,MoverLsc,NewWideLsc,AllCslsc}/[R, OutRow]>>(
+        maplist({Grid,R,AnchorLsc,AnchorCLsc,MoverLsc,NewWideLsc}/[C, OV]>>(
             % Anchor cells keep their color.
             ( member(R-C, AnchorCLsc) -> OV = AnchorLsc
             % New wide-block cells get the mover color.
@@ -22662,13 +22662,13 @@ lsc_separate(Cells, ArmCells, WideCells, vertical) :-
     % Collect distinct rows.
     findall(R, member(R-_, Cells), Rslsc2), sort(Rslsc2, SortedRslsc),
     % Arm rows are those with exactly one cell.
-    include([R]>>(
-        include([R2-_]>>(R2 =:= R), Cells, RowCslsc),
+    include({Cells}/[R]>>(
+        include({R}/[R2-_]>>(R2 =:= R), Cells, RowCslsc),
         length(RowCslsc, 1)
     ), SortedRslsc, ArmRows),
     ArmRows \= [],
     % Arm cells live in the arm rows.
-    include([R-_]>>(member(R, ArmRows)), Cells, ArmCells),
+    include({ArmRows}/[R-_]>>(member(R, ArmRows)), Cells, ArmCells),
     % Wide-block cells are the remaining cells.
     subtract(Cells, ArmCells, WideCells),
     WideCells \= [], !.
@@ -22678,13 +22678,13 @@ lsc_separate(Cells, ArmCells, WideCells, horizontal) :-
     % Collect distinct columns.
     findall(C, member(_-C, Cells), Cslsc2), sort(Cslsc2, SortedCslsc),
     % Arm columns are those with exactly one cell.
-    include([C]>>(
-        include([_-C2]>>(C2 =:= C), Cells, ColRslsc),
+    include({Cells}/[C]>>(
+        include({C}/[_-C2]>>(C2 =:= C), Cells, ColRslsc),
         length(ColRslsc, 1)
     ), SortedCslsc, ArmCols),
     ArmCols \= [],
     % Arm cells live in the arm columns.
-    include([_-C]>>(member(C, ArmCols)), Cells, ArmCells),
+    include({ArmCols}/[_-C]>>(member(C, ArmCols)), Cells, ArmCells),
     % Wide-block cells are the remaining cells.
     subtract(Cells, ArmCells, WideCells),
     WideCells \= [], !.
@@ -22697,7 +22697,7 @@ lsc_move_block(WideBlk, ArmCells, vertical, ArmLen, NewCells) :-
     % Arm above wide block -> move up (negative DR); arm below -> move down.
     ( AMaxRlsc < WMinRlsc -> DR = -ArmLen ; DR = ArmLen ),
     % Shift every wide-block cell by DR rows.
-    maplist([R-C, NR2-C]>>(NR2 is R + DR), WideBlk, NewCells).
+    maplist({DR}/[R-C, NR2-C]>>(NR2 is R + DR), WideBlk, NewCells).
 
 % Compute new positions for horizontal arm movement.
 lsc_move_block(WideBlk, ArmCells, horizontal, ArmLen, NewCells) :-
@@ -22707,7 +22707,7 @@ lsc_move_block(WideBlk, ArmCells, horizontal, ArmLen, NewCells) :-
     % Arm left of wide block -> move left (negative DC); arm right -> move right.
     ( AMaxClsc < WMinClsc -> DC = -ArmLen ; DC = ArmLen ),
     % Shift every wide-block cell by DC columns.
-    maplist([R-C, R-NC2]>>(NC2 is C + DC), WideBlk, NewCells).
+    maplist({DC}/[R-C, R-NC2]>>(NC2 is C + DC), WideBlk, NewCells).
 
 % ---------------------------------------------------------------------------
 % WAVE 45 RULES
@@ -22893,10 +22893,10 @@ fe_build(R0, C0, R1, C1, FC, Grid, Out) :-
     numlist(0, OutNR1, OutRowIdxs),
     LastOutR is R1 - R0,
     LastOutC is C1 - C0,
-    maplist([OutR, Row]>>(
+    maplist({R0,C0,FC,Grid,OutNC,LastOutR,LastOutC}/[OutR, Row]>>(
         OutNC1 is OutNC - 1,
         numlist(0, OutNC1, OutColIdxs),
-        maplist([OutC, Val]>>(
+        maplist({R0,C0,FC,Grid,LastOutR,LastOutC,OutR}/[OutC, Val]>>(
             ( OutR =:= 0 ; OutR =:= LastOutR ; OutC =:= 0 ; OutC =:= LastOutC )
             -> Val = FC
             ; ActualR is R0 + OutR, ActualC is C0 + OutC,
@@ -22994,8 +22994,8 @@ arc_transform(mirror_fill_zero, Grid, Out) :-
     % Build output by filling zero region with mirror values.
     numlist(ZR0, ZR1, RowIdxs),
     numlist(ZC0, ZC1, ColIdxs),
-    maplist([R, Row]>>(
-        maplist([C, Val]>>(
+    maplist({Grid,NC,ColIdxs}/[R, Row]>>(
+        maplist({Grid,NC,R}/[C, Val]>>(
             MirC is NC - 1 - C,
             nth0(R, Grid, GRow),
             nth0(MirC, GRow, Val)
@@ -23050,10 +23050,10 @@ arc_transform(zero_comp_size_to_color, Grid, Out) :-
     % Build output.
     NR1 is NR - 1,
     numlist(0, NR1, RowIdxs),
-    maplist([R, Row]>>(
+    maplist({Grid,NC,LabelMap}/[R, Row]>>(
         NC1 is NC - 1,
         numlist(0, NC1, ColIdxs),
-        maplist([C, Val]>>(
+        maplist({Grid,LabelMap,R}/[C, Val]>>(
             nth0(R, Grid, GRow),
             nth0(C, GRow, GV),
             ( GV =:= 0
@@ -23153,7 +23153,7 @@ arc_transform(denoise_stripes, Grid, Out) :-
     -> % Horizontal stripes: fill each row with its mode.
        NR1 is NR - 1,
        numlist(0, NR1, RI),
-       maplist([R, Row]>>(
+       maplist({NC,RowModes}/[R, Row]>>(
            nth0(R, RowModes, Mode),
            length(Row, NC),
            maplist(=(Mode), Row)
@@ -23163,8 +23163,8 @@ arc_transform(denoise_stripes, Grid, Out) :-
        NC1 is NC - 1,
        numlist(0, NR1, RI2),
        numlist(0, NC1, CI),
-       maplist([R, Row]>>(
-           maplist([C, Val]>>(
+       maplist({ColModes,CI}/[R, Row]>>(
+           maplist({ColModes}/[C, Val]>>(
                nth0(C, ColModes, Val)
            ), CI, Row)
        ), RI2, Out)
@@ -23175,8 +23175,8 @@ ds_transpose(Grid, Transposed) :-
     Grid = [FR|_], length(FR, NC),
     NC1 is NC - 1,
     numlist(0, NC1, CIs),
-    maplist([C, Col]>>(
-        maplist([Row, Val]>>(nth0(C, Row, Val)), Grid, Col)
+    maplist({Grid}/[C, Col]>>(
+        maplist({C}/[Row, Val]>>(nth0(C, Row, Val)), Grid, Col)
     ), CIs, Transposed).
 
 % Find mode (most frequent element) of a list.
@@ -23282,15 +23282,15 @@ ssam_stamp_all([LR-LC-LV|Rest], ClusInfos, ExtraPosns, Grid, NR, NC, Out) :-
     % Find cluster whose anchor value matches this lone marker's value.
     ( member(clu(CC, LV, AR, AC), ClusInfos)
     -> % Retrieve values for cluster cells.
-       maplist([R0-C0, R0-C0-V0]>>(nth0(R0, Grid, Rw0), nth0(C0, Rw0, V0)),
+       maplist({Grid}/[R0-C0, R0-C0-V0]>>(nth0(R0, Grid, Rw0), nth0(C0, Rw0, V0)),
                CC, ClVals),
        % Retrieve values for extra isolated cells.
-       maplist([R0-C0, R0-C0-V0]>>(nth0(R0, Grid, Rw0), nth0(C0, Rw0, V0)),
+       maplist({Grid}/[R0-C0, R0-C0-V0]>>(nth0(R0, Grid, Rw0), nth0(C0, Rw0, V0)),
                ExtraPosns, ExtraVals),
        % Combine into full template cell list.
        append(ClVals, ExtraVals, AllTCells),
        % Compute (DR, DC) offsets of each cell from the anchor.
-       maplist([R0-C0-V0, o(DR,DC,V0)]>>(DR is R0-AR, DC is C0-AC),
+       maplist({AR,AC}/[R0-C0-V0, o(DR,DC,V0)]>>(DR is R0-AR, DC is C0-AC),
                AllTCells, Offsets),
        % Compute horizontal flip: negate all DC values.
        maplist([o(DR,DC,V0), o(DR,NDC,V0)]>>(NDC is -DC), Offsets, FlipOffsets),
@@ -23354,12 +23354,12 @@ ssam_place_stamp(LR, LC, Offsets, Grid, Out) :-
     length(Grid, GNR), GNR1 is GNR - 1,
     numlist(0, GNR1, RowIdxs),
     % For each row, build its output version.
-    maplist([RI, Row]>>(
+    maplist({LR,LC,Offsets,Grid}/[RI, Row]>>(
         nth0(RI, Grid, OrigRow),
         length(OrigRow, GNC), GNC1 is GNC - 1,
         numlist(0, GNC1, ColIdxs),
         % For each column: use stamp value if a stamp offset hits this cell.
-        maplist([CI, Val]>>(
+        maplist({LR,LC,Offsets,RI,OrigRow}/[CI, Val]>>(
             ( member(o(DRs, DCs, SVs), Offsets),
               SRs is LR+DRs, SCs is LC+DCs,
               SRs =:= RI, SCs =:= CI
@@ -23372,12 +23372,12 @@ ssam_place_stamp(LR, LC, Offsets, Grid, Out) :-
 % ssam_anchor/5: find unique-value cell in component and its position.
 ssam_anchor(Cells, Grid, AV, AR, AC) :-
     % Read values of all cells in this component.
-    maplist([R0-C0, V0]>>(nth0(R0, Grid, Rw0), nth0(C0, Rw0, V0)), Cells, Vals),
+    maplist({Grid}/[R0-C0, V0]>>(nth0(R0, Grid, Rw0), nth0(C0, Rw0, V0)), Cells, Vals),
     % Unique value set.
     list_to_set(Vals, UniqueVs),
     % Find a value that appears exactly once.
     member(AV, UniqueVs),
-    include([Vx]>>(Vx =:= AV), Vals, AVOccs),
+    include({AV}/[Vx]>>(Vx =:= AV), Vals, AVOccs),
     length(AVOccs, 1), !,
     % Locate the anchor cell position.
     member(AR-AC, Cells),
@@ -23460,11 +23460,11 @@ arc_transform(color_5comps_size6, Grid, Out) :-
     % Reconstruct output grid.
     NR1 is NR - 1,
     numlist(0, NR1, W48RIs),
-    maplist([W48RI, W48Row]>>(
+    maplist({Grid,NC,W48Reps}/[W48RI, W48Row]>>(
         nth0(W48RI, Grid, W48Orig),
         NC1 is NC - 1,
         numlist(0, NC1, W48CIs),
-        maplist([W48CI, W48V2]>>(
+        maplist({W48Reps,W48RI,W48Orig}/[W48CI, W48V2]>>(
             ( member(W48RI-W48CI-W48RV, W48Reps)
             -> W48V2 = W48RV
             ; nth0(W48CI, W48Orig, W48V2)
@@ -23553,11 +23553,11 @@ arc_transform(parity_5_to_3, Grid, Out) :-
     % Build output: each 5 at col c: stay 5 if c%2==StayPar, else -> 3.
     NR1 is NR - 1,
     numlist(0, NR1, W48PRIs),
-    maplist([W48PRI, W48PRow]>>(
+    maplist({Grid,NC,W48StayPar}/[W48PRI, W48PRow]>>(
         nth0(W48PRI, Grid, W48POrigRow),
         NC1 is NC - 1,
         numlist(0, NC1, W48PCIs),
-        maplist([W48PCI, W48PVal]>>(
+        maplist({W48StayPar,W48POrigRow}/[W48PCI, W48PVal]>>(
             nth0(W48PCI, W48POrigRow, W48PIV),
             ( W48PIV =:= 5
             -> ( W48PCI mod 2 =:= W48StayPar
@@ -23701,10 +23701,10 @@ arc_transform(classify_3shapes_by_turns, Grid, Out) :-
     NR1 is NR - 1,
     numlist(0, NR1, W49TRIs),
     NC1 is NC - 1,
-    maplist([W49TRI, W49TRow2]>>(
+    maplist({Grid,W49TReps,NC1}/[W49TRI, W49TRow2]>>(
         nth0(W49TRI, Grid, W49TOrigRow),
         numlist(0, NC1, W49TCIs),
-        maplist([W49TCI, W49TV2]>>(
+        maplist({W49TReps,W49TRI,W49TOrigRow}/[W49TCI, W49TV2]>>(
             ( member(W49TRI-W49TCI-W49TRV, W49TReps)
             -> W49TV2 = W49TRV
             ; nth0(W49TCI, W49TOrigRow, W49TV2)
@@ -23793,10 +23793,10 @@ arc_transform(extend_staircase_bar, Grid, Out) :-
     % Build output grid.
     NR1 is NR - 1,
     numlist(0, NR1, W49ERIs),
-    maplist([W49ERI, W49ERow2]>>(
+    maplist({Grid,NC1,W49NewCells}/[W49ERI, W49ERow2]>>(
         nth0(W49ERI, Grid, W49EOrigRow),
         numlist(0, NC1, W49ECIs),
-        maplist([W49ECI, W49EV2]>>(
+        maplist({W49NewCells,W49ERI,W49EOrigRow}/[W49ECI, W49EV2]>>(
             ( member(W49ERI-W49ECI-1, W49NewCells)
             -> W49EV2 = 1
             ; nth0(W49ECI, W49EOrigRow, W49EV2)
@@ -23938,9 +23938,9 @@ arc_transform(border_9block_with_shadow, Grid, Out) :-
     % Build output: 9s stay; 3 overrides 1 overrides background.
     numlist(0, NR1, W50BRIs),
     numlist(0, NC1, W50BCIs),
-    maplist([W50BERI, W50BOutRow]>>(
+    maplist({Grid,W50BChanges,W50BCIs}/[W50BERI, W50BOutRow]>>(
         nth0(W50BERI, Grid, W50BOrigRow),
-        maplist([W50BECI, W50BECV]>>(
+        maplist({W50BChanges,W50BERI,W50BOrigRow}/[W50BECI, W50BECV]>>(
             ( nth0(W50BECI, W50BOrigRow, 9)
             % Original 9-cells remain unchanged.
             -> W50BECV = 9
@@ -24042,9 +24042,9 @@ arc_transform(stamp_cross_with_bridges, Grid, Out) :-
     % Build output grid.
     numlist(0, NR1, W50SRIs),
     numlist(0, NC1, W50SCIs),
-    maplist([W50SERI, W50SOutRow]>>(
+    maplist({Grid,W50SAllChanges,W50SCIs}/[W50SERI, W50SOutRow]>>(
         nth0(W50SERI, Grid, W50SOrigRow),
-        maplist([W50SECI, W50SECV]>>(
+        maplist({W50SAllChanges,W50SERI,W50SOrigRow}/[W50SECI, W50SECV]>>(
             ( nth0(W50SECI, W50SOrigRow, W50SV3), W50SV3 =\= 0
             % Original non-zero cells retain their value.
             -> W50SECV = W50SV3
@@ -24184,10 +24184,10 @@ arc_transform(staircase_from_8, Grid, Out) :-
     % Build output: preserve all original non-zero values; add 5s at arm positions.
     numlist(0, NR1, W51RIs),
     numlist(0, NC1, W51CIs),
-    maplist([W51ORI, W51ORow]>>(
+    maplist({Grid,W51Fives,W51CIs}/[W51ORI, W51ORow]>>(
         % Fetch original row.
         nth0(W51ORI, Grid, W51IGRow),
-        maplist([W51OCI, W51OCV]>>(
+        maplist({W51Fives,W51ORI,W51IGRow}/[W51OCI, W51OCV]>>(
             % Keep any existing non-zero value (including the 8).
             ( nth0(W51OCI, W51IGRow, W51OIV), W51OIV =\= 0
             -> W51OCV = W51OIV
@@ -24247,10 +24247,10 @@ arc_transform(mark_2x2_zero_blocks, Grid, Out) :-
     sort(W51MarkDupes, W51MarkCells),
     numlist(0, NR1, W51BRIs),
     numlist(0, NC1, W51BCIs),
-    maplist([W51ORI, W51ORow]>>(
+    maplist({Grid,W51MarkCells,W51BCIs}/[W51ORI, W51ORow]>>(
         % Fetch original row.
         nth0(W51ORI, Grid, W51IGRow),
-        maplist([W51OCI, W51OCV]>>(
+        maplist({W51MarkCells,W51ORI,W51IGRow}/[W51OCI, W51OCV]>>(
             % Preserve 5s.
             ( nth0(W51OCI, W51IGRow, 5)
             -> W51OCV = 5
@@ -24429,10 +24429,10 @@ arc_transform(split_5s_by_2x2, Grid, Out) :-
     % Build output grid: 0->0, block-5->8, isolated-5->2.
     numlist(0, NR1, W52RIs),
     numlist(0, NC1, W52CIs),
-    maplist([W52ORI, W52ORow]>>(
+    maplist({Grid,W52BlockCells,W52CIs}/[W52ORI, W52ORow]>>(
         % Fetch the original row.
         nth0(W52ORI, Grid, W52IGRow),
-        maplist([W52OCI, W52OCV]>>(
+        maplist({W52BlockCells,W52ORI,W52IGRow}/[W52OCI, W52OCV]>>(
             % Read original cell value.
             nth0(W52OCI, W52IGRow, W52IV),
             % Map 0 -> 0, block-5 -> 8, isolated-5 -> 2.
@@ -24481,10 +24481,10 @@ arc_transform(mark_zero_lines, Grid, Out) :-
     % Build index lists for maplist.
     numlist(0, NR1, W52BRIs), numlist(0, NC1, W52BCIs),
     % Map every cell: zero-row or zero-col -> 2; others unchanged.
-    maplist([W52BORI, W52BORow]>>(
+    maplist({Grid,ZeroRows,ZeroCols,W52BCIs}/[W52BORI, W52BORow]>>(
         % Fetch original row.
         nth0(W52BORI, Grid, W52BIRow),
-        maplist([W52BOCI, W52BOCV]>>(
+        maplist({ZeroRows,ZeroCols,W52BORI,W52BIRow}/[W52BOCI, W52BOCV]>>(
             % Read original cell.
             nth0(W52BOCI, W52BIRow, W52BIV),
             % Apply replacement rule.
@@ -24538,7 +24538,7 @@ arc_transform(tile_3row_pattern, Grid, Out) :-
     % Build row-index list.
     numlist(0, NR1, W52CRIs),
     % Map each output row to the appropriate tile row.
-    maplist([W52CORI, W52CORow]>>(
+    maplist({R0,Tile0,Tile1,Tile2}/[W52CORI, W52CORow]>>(
         % Compute tile index using modulo-3 on offset from R0.
         W52CTIdx is (W52CORI - R0) mod 3,
         % Select the tile row.
@@ -24628,9 +24628,9 @@ arc_transform(rail_staircase_8s, Grid, Out) :-
     sort(W53SwitchCoords, W53SortedSw),
     % Build output starting from input grid.
     numlist(0, NR1, W53RIs), numlist(0, NC1, W53CIs),
-    maplist([W53ORI, W53ORow]>>(
+    maplist({Grid,W53CIs}/[W53ORI, W53ORow]>>(
         nth0(W53ORI, Grid, W53IRow),
-        maplist([W53OCI, W53OCV]>>(nth0(W53OCI, W53IRow, W53OCV)), W53CIs, W53ORow)
+        maplist({W53IRow}/[W53OCI, W53OCV]>>(nth0(W53OCI, W53IRow, W53OCV)), W53CIs, W53ORow)
     ), W53RIs, W53Base),
     % Apply rail fill according to mode.
     (
@@ -24658,8 +24658,8 @@ w53_fill_vert(SrcCols, Switches, StartRow, NR1, NC1, DC, G0, GOut) :-
         ;   G1 = G0
         ),
         % Apply shift to SrcCols at the switch row.
-        maplist([C, NC_]>>(NC_ is C + DC), SrcCols, ShiftedRaw),
-        include([C]>>(C >= 0, C =< NC1), ShiftedRaw, ShiftedCols),
+        maplist({DC}/[C, NC_]>>(NC_ is C + DC), SrcCols, ShiftedRaw),
+        include({NC1}/[C]>>(C >= 0, C =< NC1), ShiftedRaw, ShiftedCols),
         % Continue filling from switch row onwards.
         w53_fill_vert(ShiftedCols, RestSW, SW, NR1, NC1, DC, G1, GOut)
     ;
@@ -24673,7 +24673,7 @@ w53_fill_rows_cols(G0, Cols, R0, R1, NC1, GOut) :-
     ( R0 > R1
     ->  GOut = G0
     ;   numlist(R0, R1, Rows),
-        foldl([Row, Gin, Gout]>>(
+        foldl({Cols,NC1}/[Row, Gin, Gout]>>(
             w53_set_cells_in_row(Gin, Row, Cols, NC1, Gout)
         ), Rows, G0, GOut)
     ).
@@ -24681,7 +24681,7 @@ w53_fill_rows_cols(G0, Cols, R0, R1, NC1, GOut) :-
 % Define w53_set_cells_in_row/5: set all columns Cols in Row to 8.
 w53_set_cells_in_row(G0, Row, Cols, NC1, GOut) :-
     % Apply each column update to the grid.
-    foldl([Col, Gin, Gout]>>(
+    foldl({Row,NC1}/[Col, Gin, Gout]>>(
         ( Col >= 0, Col =< NC1
         ->  w53_set_cell(Gin, Row, Col, 8, Gout)
         ;   Gout = Gin
@@ -24710,8 +24710,8 @@ w53_fill_horiz(SrcRows, Switches, StartCol, NC1, NR1, DR, G0, GOut) :-
         ->  w53_fill_cols_rows(G0, SrcRows, StartCol, SW1, NR1, G1)
         ;   G1 = G0
         ),
-        maplist([Rv, NRv]>>(NRv is Rv + DR), SrcRows, ShiftedRaw),
-        include([Rv]>>(Rv >= 0, Rv =< NR1), ShiftedRaw, ShiftedRows),
+        maplist({DR}/[Rv, NRv]>>(NRv is Rv + DR), SrcRows, ShiftedRaw),
+        include({NR1}/[Rv]>>(Rv >= 0, Rv =< NR1), ShiftedRaw, ShiftedRows),
         w53_fill_horiz(ShiftedRows, RestSW, SW, NC1, NR1, DR, G1, GOut)
     ;
         w53_fill_cols_rows(G0, SrcRows, StartCol, NC1, NR1, GOut)
@@ -24722,8 +24722,8 @@ w53_fill_cols_rows(G0, Rows, C0, C1, NR1, GOut) :-
     ( C0 > C1
     ->  GOut = G0
     ;   numlist(C0, C1, Cols),
-        foldl([Col, Gin, Gout]>>(
-            foldl([Row, Gin2, Gout2]>>(
+        foldl({Rows,NR1}/[Col, Gin, Gout]>>(
+            foldl({NR1,Col}/[Row, Gin2, Gout2]>>(
                 ( Row >= 0, Row =< NR1
                 ->  w53_set_cell(Gin2, Row, Col, 8, Gout2)
                 ;   Gout2 = Gin2
@@ -24743,8 +24743,8 @@ w53_fill_horiz_left(SrcRows, Switches, StartCol, _MinCol, NR1, DR, G0, GOut) :-
         ->  w53_fill_cols_rows(G0, SrcRows, SW1, StartCol, NR1, G1)
         ;   G1 = G0
         ),
-        maplist([Rv, NRv]>>(NRv is Rv + DR), SrcRows, ShiftedRaw),
-        include([Rv]>>(Rv >= 0, Rv =< NR1), ShiftedRaw, ShiftedRows),
+        maplist({DR}/[Rv, NRv]>>(NRv is Rv + DR), SrcRows, ShiftedRaw),
+        include({NR1}/[Rv]>>(Rv >= 0, Rv =< NR1), ShiftedRaw, ShiftedRows),
         w53_fill_horiz_left(ShiftedRows, RestSW, SW, 0, NR1, DR, G1, GOut)
     ;
         % No more switches: fill cols 0 to StartCol at current rows.
@@ -24804,9 +24804,9 @@ arc_transform(shift_parallelogram_top, Grid, Out) :-
     % Build output row by row.
     numlist(0, NR1, W53BRIs), numlist(0, NC1, W53BCIs),
     % Map each row index to an output row.
-    maplist([W53BRI, W53BOutRow]>>(
+    maplist({W53BNewCells,W53BCIs}/[W53BRI, W53BOutRow]>>(
         % Map each column index to an output cell value.
-        maplist([W53BCI, W53BOV]>>(
+        maplist({W53BNewCells,W53BRI}/[W53BCI, W53BOV]>>(
             % Destination present: use that value; otherwise zero.
             ( member(W53BRI-W53BCI-W53BV2, W53BNewCells) -> W53BOV = W53BV2
             ; W53BOV = 0 )
@@ -24888,11 +24888,11 @@ arc_transform(reflect_5s_through_frame, Grid, Out) :-
     % Build output grid.
     numlist(0, NR1, W53CRIs), numlist(0, NC1, W53CCIs),
     % Map each row index to an output row.
-    maplist([W53CRI, W53COutRow]>>(
+    maplist({Grid,W53CFiveCells,W53CNewFives,W53CCIs}/[W53CRI, W53COutRow]>>(
         % Get the corresponding input row.
         nth0(W53CRI, Grid, W53CInRow),
         % Map each column index to an output cell value.
-        maplist([W53CCI, W53COV]>>(
+        maplist({W53CFiveCells,W53CNewFives,W53CRI,W53CInRow}/[W53CCI, W53COV]>>(
             % Get the input cell value.
             nth0(W53CCI, W53CInRow, W53CInV),
             % New reflected 5 takes priority over removing old 5.
@@ -24962,11 +24962,11 @@ arc_transform(diagonal_staircase_bounce, Grid, Out) :-
     % Build output grid.
     numlist(0, NR1, W53DRIs), numlist(0, NC1, W53DCIs),
     % Map each row to an output row.
-    maplist([W53DRI, W53DOutRow]>>(
+    maplist({Grid,W53DVal,W53DNewCells,W53DCIs}/[W53DRI, W53DOutRow]>>(
         % Get input row.
         nth0(W53DRI, Grid, W53DInRow),
         % Map each column to an output value.
-        maplist([W53DCI, W53DOV]>>(
+        maplist({W53DVal,W53DNewCells,W53DRI,W53DInRow}/[W53DCI, W53DOV]>>(
             nth0(W53DCI, W53DInRow, W53DInV),
             % New diagonal cell: place V.
             ( member(W53DRI-W53DCI, W53DNewCells) -> W53DOV = W53DVal
@@ -25013,12 +25013,12 @@ arc_transform(overlay_halves_at_5sep, Grid, Out) :-
     W54ASep1 is W54ASep - 1,
     numlist(0, W54ASep1, W54ARIs), numlist(0, NC1, W54ACIs),
     % Map each row index to an output row.
-    maplist([W54ARI, W54AOutRow]>>(
+    maplist({W54ATopRows,W54ABotRows,W54ACIs}/[W54ARI, W54AOutRow]>>(
         % Get top and bottom rows.
         nth0(W54ARI, W54ATopRows, W54ATRow),
         nth0(W54ARI, W54ABotRows, W54ABRow),
         % Map each column to an output value.
-        maplist([W54ACI, W54AOV]>>(
+        maplist({W54ATRow,W54ABRow}/[W54ACI, W54AOV]>>(
             nth0(W54ACI, W54ATRow, W54ATV),
             nth0(W54ACI, W54ABRow, W54ABV),
             % Conflict guard: both nonzero means rule does not apply.
@@ -25084,10 +25084,10 @@ arc_transform(repair_occluded_5x5_block, Grid, Out) :-
            nth0(W54BHMR, Grid, W54BHRW),
            nth0(W54BHMC, W54BHRW, W54BOcc)) ->
         % H-flip mirror patch is unoccluded: extract it.
-        maplist([W54BMHDR, W54BOutRow]>>(
+        maplist({Grid,NC,W54BRBase,W54BCBase,W54BDIs}/[W54BMHDR, W54BOutRow]>>(
             W54BMHGR is W54BRBase + W54BMHDR,
             nth0(W54BMHGR, Grid, W54BMHGRW),
-            maplist([W54BMHDC, W54BOV]>>(
+            maplist({NC,W54BCBase,W54BMHGRW}/[W54BMHDC, W54BOV]>>(
                 W54BMHMC is NC - 1 - W54BCBase - W54BMHDC,
                 nth0(W54BMHMC, W54BMHGRW, W54BOV)
             ), W54BDIs, W54BOutRow)
@@ -25100,10 +25100,10 @@ arc_transform(repair_occluded_5x5_block, Grid, Out) :-
              nth0(W54BVMR, Grid, W54BVRW),
              nth0(W54BVMC, W54BVRW, W54BOcc)),
         % V-flip mirror patch is unoccluded: extract it.
-        maplist([W54BMVDR, W54BOutRow]>>(
+        maplist({Grid,NR,W54BRBase,W54BCBase,W54BDIs}/[W54BMVDR, W54BOutRow]>>(
             W54BMVMR is NR - 1 - W54BRBase - W54BMVDR,
             nth0(W54BMVMR, Grid, W54BMVGRW),
-            maplist([W54BMVDC, W54BOV]>>(
+            maplist({W54BCBase,W54BMVGRW}/[W54BMVDC, W54BOV]>>(
                 W54BMVMC is W54BCBase + W54BMVDC,
                 nth0(W54BMVMC, W54BMVGRW, W54BOV)
             ), W54BDIs, W54BOutRow)
@@ -25155,9 +25155,9 @@ arc_transform(repair_4fold_noise, Grid, Out) :-
     )),
     % Rebuild the grid: replace each N-cell with its first non-N mirror partner.
     numlist(0, NR1, W55ARIs), numlist(0, NC1, W55ACIs),
-    maplist([W55ARI, W55AOutRow]>>(
+    maplist({Grid,NR,NC,W55AN,W55ACIs}/[W55ARI, W55AOutRow]>>(
         nth0(W55ARI, Grid, W55AInRow),
-        maplist([W55ACI, W55AOV]>>(
+        maplist({Grid,NR,NC,W55AN,W55ARI,W55AInRow}/[W55ACI, W55AOV]>>(
             nth0(W55ACI, W55AInRow, W55AInV),
             ( W55AInV =\= W55AN ->
                 W55AOV = W55AInV
@@ -25252,12 +25252,12 @@ arc_transform(downscale_3x3_block_grid, Grid, Out) :-
     W55BBlockTotal is W55BBH * W55BBW,
     % Build 3x3 output grid using block indices.
     numlist(0, 2, W55BBlockIs),
-    maplist([W55BBI, W55BOutRow]>>(
+    maplist({Grid,W55BShapeColor,W55BNoiseColor,W55BR0,W55BC0,W55BBH,W55BBW,W55BBlockTotal,W55BBlockIs}/[W55BBI, W55BOutRow]>>(
         % Row range for this block row.
         W55BBRSTART is W55BR0 + W55BBI * W55BBH,
         % End row index (inclusive).
         W55BBREND is W55BBRSTART + W55BBH - 1,
-        maplist([W55BBJ, W55BOV]>>(
+        maplist({Grid,W55BShapeColor,W55BNoiseColor,W55BC0,W55BBW,W55BBlockTotal,W55BBRSTART,W55BBREND}/[W55BBJ, W55BOV]>>(
             % Col range for this block col.
             W55BBCSTART is W55BC0 + W55BBJ * W55BBW,
             % End col index (inclusive).
@@ -25384,11 +25384,11 @@ arc_transform(fill_rect_frame_interiors, Grid, Out) :-
     % Row and column index lists for maplist iteration.
     numlist(0, NR1, W56ARIs), numlist(0, NC1, W56ACIs),
     % Build each output row.
-    maplist([W56ARI, W56AOutRow]>>(
+    maplist({Grid,W56AInterior,W56ACIs}/[W56ARI, W56AOutRow]>>(
         % Fetch input row.
         nth0(W56ARI, Grid, W56AInRow),
         % Build each output cell.
-        maplist([W56ACI, W56AOV]>>(
+        maplist({W56AInterior,W56ARI,W56AInRow}/[W56ACI, W56AOV]>>(
             % Fetch input cell value.
             nth0(W56ACI, W56AInRow, W56AInV),
             % Replace 0 with 4 if this cell is in the interior set; keep otherwise.
@@ -25425,7 +25425,7 @@ arc_transform(fill_zero_near_one, Grid, Out) :-
     % Find all connected components (includes zero-color groups).
     arc_connected_components(Grid, W57AComps),
     % Keep only zero-color components adjacent to at least one value-1 cell.
-    include([component(W57ACcl,W57ACells)]>>(
+    include({Grid,W57ANR,W57ANC}/[component(W57ACcl,W57ACells)]>>(
         W57ACcl =:= 0,
         w57a_zero_comp_adj1(Grid, W57ANR, W57ANC, W57ACells)
     ), W57AComps, W57AFillComps),
@@ -25437,11 +25437,11 @@ arc_transform(fill_zero_near_one, Grid, Out) :-
     % Build output: replace 0 with 1 at fill positions only.
     numlist(1, W57ANR, W57ARs),
     numlist(1, W57ANC, W57ACs),
-    maplist([W57AR, W57AOutRow]>>(
+    maplist({Grid,W57AFillCells,W57ACs}/[W57AR, W57AOutRow]>>(
         % Fetch the input row.
         nth1(W57AR, Grid, W57AInRow),
         % Map each column.
-        maplist([W57AC2, W57AOV]>>(
+        maplist({W57AFillCells,W57AR,W57AInRow}/[W57AC2, W57AOV]>>(
             % Fetch the input cell value.
             nth1(W57AC2, W57AInRow, W57AInV),
             % Replace 0 with 1 if this cell is in a fill component.
@@ -25505,9 +25505,9 @@ arc_transform(gravity_to_matching_wall, Grid, Out) :-
     % Build output over all rows and columns.
     numlist(1, GwNR, GwAllRs),
     numlist(1, GwNC, GwAllCs),
-    maplist([GwOutR, GwOutRow]>>(
+    maplist({Grid,GwNR,GwNC,GwMoves,GwAllCs}/[GwOutR, GwOutRow]>>(
         nth1(GwOutR, Grid, GwInRow),
-        maplist([GwOutC, GwOV]>>(
+        maplist({GwNR,GwNC,GwMoves,GwOutR,GwInRow}/[GwOutC, GwOV]>>(
             nth1(GwOutC, GwInRow, GwInV),
             % Border cells (row 1, row NR, col 1, col NC): keep original.
             ( GwOutR =:= 1 ; GwOutR =:= GwNR ; GwOutC =:= 1 ; GwOutC =:= GwNC )
@@ -25536,7 +25536,7 @@ arc_transform(key_masked_by_block_pattern, Grid, Out) :-
     findall(KmbV, (nth1(_,Grid,KmbRowF), member(KmbV,KmbRowF), KmbV \= 0), KmbAllNZ),
     KmbAllNZ \= [],
     list_to_set(KmbAllNZ, KmbUniqueVals),
-    maplist([KmbUV, KmbCount-KmbUV]>>(
+    maplist({KmbAllNZ}/[KmbUV, KmbCount-KmbUV]>>(
         aggregate_all(count, member(KmbUV, KmbAllNZ), KmbCount)
     ), KmbUniqueVals, KmbFreqList),
     % Sort descending by count; the most frequent value is the block color.
@@ -25581,11 +25581,11 @@ arc_transform(key_masked_by_block_pattern, Grid, Out) :-
     KmbKeyNC0 is KmbKeyNC - 1,
     numlist(0, KmbKeyNR0, KmbMetaRs),
     numlist(0, KmbKeyNC0, KmbMetaCs),
-    maplist([KmbI, KmbOutRow]>>(
+    maplist({Grid,KmbBlockColor,KmbKeyR1,KmbKeyC1,KmbBlkR1,KmbBlkC1,KmbBSR,KmbBSC,KmbMetaCs}/[KmbI, KmbOutRow]>>(
         % Key row for meta-row I.
         KmbKRow is KmbKeyR1 + KmbI,
         nth1(KmbKRow, Grid, KmbKeyRowData),
-        maplist([KmbJ, KmbOV]>>(
+        maplist({Grid,KmbBlockColor,KmbKeyC1,KmbBlkR1,KmbBlkC1,KmbBSR,KmbBSC,KmbI,KmbKeyRowData}/[KmbJ, KmbOV]>>(
             % Key value at meta-col J.
             KmbKCol is KmbKeyC1 + KmbJ,
             nth1(KmbKCol, KmbKeyRowData, KmbKeyVal),
@@ -25656,10 +25656,10 @@ arc_transform(box_extract_recolor_by_dots, Grid, Out) :-
     numlist(W58aWR1, W58aWR2, W58aOutRs),
     numlist(W58aWC1, W58aWC2, W58aOutCs),
     % Build output: crop to winning box, recolor all non-zero cells to dot color.
-    maplist([W58aOR, W58aOutRow]>>(
+    maplist({Grid,W58aDot,W58aOutCs}/[W58aOR, W58aOutRow]>>(
         % Fetch the input row at this output row index.
         nth1(W58aOR, Grid, W58aInRow),
-        maplist([W58aOC, W58aOV]>>(
+        maplist({W58aDot,W58aInRow}/[W58aOC, W58aOV]>>(
             % Fetch the input cell value at this output column index.
             nth1(W58aOC, W58aInRow, W58aInV),
             % Non-zero input cells become the dot color; zero cells stay zero.
@@ -25690,14 +25690,14 @@ arc_transform(fill_grid_regions_by_line_holes, Grid, Out) :-
     W58CNZVs \= [],
     % Count occurrences of each distinct non-zero value.
     list_to_set(W58CNZVs, W58CUniqs),
-    maplist([W58CU, W58CCnt-W58CU]>>(
+    maplist({W58CNZVs}/[W58CU, W58CCnt-W58CU]>>(
         aggregate_all(count, member(W58CU, W58CNZVs), W58CCnt)
     ), W58CUniqs, W58CFreqs),
     % Sort descending; the most frequent non-zero value is the background.
     sort(0, @>=, W58CFreqs, [_-W58CBG|_]),
     % Step 2: Find line rows = rows where >half the cells equal the background.
     numlist(1, W58CNR, W58CAllRows),
-    include([W58CR2]>>(
+    include({Grid,W58CNC,W58CBG}/[W58CR2]>>(
         % Fetch this row.
         nth1(W58CR2, Grid, W58CRowD),
         % Count background cells in this row.
@@ -25709,7 +25709,7 @@ arc_transform(fill_grid_regions_by_line_holes, Grid, Out) :-
     W58CLineRows \= [],
     % Step 3: Find line cols = cols where >half the cells equal the background.
     numlist(1, W58CNC, W58CAllCols),
-    include([W58CC2]>>(
+    include({Grid,W58CNR,W58CBG}/[W58CC2]>>(
         % Collect all values in this column.
         findall(W58CColV, (nth1(_,Grid,W58CColRow), nth1(W58CC2,W58CColRow,W58CColV)), W58CColVals),
         % Count background cells in this column.
@@ -25720,10 +25720,10 @@ arc_transform(fill_grid_regions_by_line_holes, Grid, Out) :-
     % Must have found at least one line col.
     W58CLineCols \= [],
     % Step 4: Build output: each cell gets background, 4, or 3.
-    maplist([W58COR, W58COutRow]>>(
+    maplist({Grid,W58CNR,W58CNC,W58CBG,W58CLineRows,W58CAllCols,W58CLineCols}/[W58COR, W58COutRow]>>(
         % Fetch the input row.
         nth1(W58COR, Grid, W58CInRow),
-        maplist([W58COC, W58COV]>>(
+        maplist({Grid,W58CNR,W58CNC,W58CBG,W58CLineRows,W58CLineCols,W58COR,W58CInRow}/[W58COC, W58COV]>>(
             % Fetch the input cell value.
             nth1(W58COC, W58CInRow, W58CInV),
             % Background cells stay unchanged.
@@ -25745,16 +25745,16 @@ arc_transform(fill_grid_regions_by_line_holes, Grid, Out) :-
 % A hole is a 0-valued cell on the boundary line row or col of the region.
 w58c_region_has_hole(Grid, NR, NC, LineRows, LineCols, R, C) :-
     % Top boundary: last line row strictly less than R; default 0 (grid top edge).
-    ( include([W58CLR]>>(W58CLR < R), LineRows, W58CAbv), W58CAbv \= []
+    ( include({R}/[W58CLR]>>(W58CLR < R), LineRows, W58CAbv), W58CAbv \= []
     -> last(W58CAbv, W58CTopB) ; W58CTopB = 0 ),
     % Bottom boundary: first line row strictly greater than R; default NR+1 (grid bottom).
-    ( include([W58CLR2]>>(W58CLR2 > R), LineRows, W58CBlw), W58CBlw \= []
+    ( include({R}/[W58CLR2]>>(W58CLR2 > R), LineRows, W58CBlw), W58CBlw \= []
     -> W58CBlw = [W58CBotB|_] ; W58CBotB is NR + 1 ),
     % Left boundary: last line col strictly less than C; default 0 (grid left edge).
-    ( include([W58CLC]>>(W58CLC < C), LineCols, W58CLft), W58CLft \= []
+    ( include({C}/[W58CLC]>>(W58CLC < C), LineCols, W58CLft), W58CLft \= []
     -> last(W58CLft, W58CLeftB) ; W58CLeftB = 0 ),
     % Right boundary: first line col strictly greater than C; default NC+1 (grid right).
-    ( include([W58CLC2]>>(W58CLC2 > C), LineCols, W58CRgt), W58CRgt \= []
+    ( include({C}/[W58CLC2]>>(W58CLC2 > C), LineCols, W58CRgt), W58CRgt \= []
     -> W58CRgt = [W58CRightB|_] ; W58CRightB is NC + 1 ),
     % Column range of this region.
     W58CRegCS is W58CLeftB + 1, W58CRegCE is W58CRightB - 1,
@@ -25823,10 +25823,10 @@ arc_transform(fill_frame_interior_radiate, Grid, Out) :-
     numlist(W59AC1, W59AC2, W59ABCols),
     numlist(W59AR1, W59AR2, W59ABRows),
     % Find 0-cells on each of the four border walls.
-    include([W59Acc]>>(nth1(W59Acc,W59ATopRow,0)),   W59ABCols, W59ATopOpen),
-    include([W59Acc2]>>(nth1(W59Acc2,W59ABotRow,0)), W59ABCols, W59ABotOpen),
-    include([W59Arr]>>(nth1(W59Arr,Grid,W59ALRow),nth1(W59AC1,W59ALRow,0)), W59ABRows, W59ALeftOpen),
-    include([W59Arr2]>>(nth1(W59Arr2,Grid,W59ARRow),nth1(W59AC2,W59ARRow,0)), W59ABRows, W59ARightOpen),
+    include({W59ATopRow}/[W59Acc]>>(nth1(W59Acc,W59ATopRow,0)),   W59ABCols, W59ATopOpen),
+    include({W59ABotRow}/[W59Acc2]>>(nth1(W59Acc2,W59ABotRow,0)), W59ABCols, W59ABotOpen),
+    include({Grid,W59AC1}/[W59Arr]>>(nth1(W59Arr,Grid,W59ALRow),nth1(W59AC1,W59ALRow,0)), W59ABRows, W59ALeftOpen),
+    include({Grid,W59AC2}/[W59Arr2]>>(nth1(W59Arr2,Grid,W59ARRow),nth1(W59AC2,W59ARRow,0)), W59ABRows, W59ARightOpen),
     % Pick the first wall that has any 0-cell as the opening side.
     ( W59ATopOpen \= []
     -> W59ADir=top,    W59AOpenPos=W59AR1, W59AOpenCells=W59ATopOpen,
@@ -25863,9 +25863,9 @@ arc_transform(fill_frame_interior_radiate, Grid, Out) :-
     numlist(1, W59ANR, W59AAllRows),
     numlist(1, W59ANC, W59AAllCols),
     % Build each output row: frame colour preserved, fill positions become 4.
-    maplist([W59AOR,W59AOutRow]>>(
+    maplist({Grid,W59AC,W59AFillSet,W59AAllCols}/[W59AOR,W59AOutRow]>>(
         nth1(W59AOR, Grid, W59AInRow),
-        maplist([W59AOC,W59AOV]>>(
+        maplist({W59AC,W59AFillSet,W59AOR,W59AInRow}/[W59AOC,W59AOV]>>(
             nth1(W59AOC, W59AInRow, W59AIV),
             ( W59AIV =:= W59AC        -> W59AOV = W59AC
             ; memberchk(W59AOR-W59AOC, W59AFillSet) -> W59AOV = 4
@@ -25950,9 +25950,9 @@ arc_transform(complete_rotational_symmetry, Grid, Out) :-
     numlist(1, W59BNR, W59BAllRows),
     numlist(1, W59BNC, W59BAllCols),
     % Build output: keep existing non-zero cells; fill empty cells from W59BNew.
-    maplist([W59BOR,W59BOutRow]>>(
+    maplist({Grid,W59BNew,W59BAllCols}/[W59BOR,W59BOutRow]>>(
         nth1(W59BOR, Grid, W59BInRow),
-        maplist([W59BOC,W59BOV]>>(
+        maplist({W59BNew,W59BOR,W59BInRow}/[W59BOC,W59BOV]>>(
             nth1(W59BOC, W59BInRow, W59BIV),
             ( W59BIV =\= 0 -> W59BOV = W59BIV
             ; once(member(W59BOR-W59BOC-W59BVf, W59BNew)) -> W59BOV = W59BVf
@@ -26064,11 +26064,11 @@ arc_transform(extreme_region_fill, Grid, Out) :-
     % Enumerate all column indices for output construction.
     numlist(1, W60ANC, W60AAllCols),
     % Build the output grid row by row.
-    maplist([W60AOR, W60AOutRow]>>(
+    maplist({Grid,W60AFillMap,W60AAllCols}/[W60AOR, W60AOutRow]>>(
         % Retrieve the original input row.
         nth1(W60AOR, Grid, W60AInRow),
         % Build each output cell in this row.
-        maplist([W60AOC, W60AOV]>>(
+        maplist({W60AFillMap,W60AOR,W60AInRow}/[W60AOC, W60AOV]>>(
             % Read the current input cell value.
             nth1(W60AOC, W60AInRow, W60AIV),
             % Non-zero cells (walls) are kept unchanged.
@@ -26161,11 +26161,11 @@ arc_transform(diagonal_cavity_stamp, Grid, Out) :-
     % Enumerate all column indices for output construction.
     numlist(1, W60BNC, W60BAllCols),
     % Build output: paint stamp cells M_val; keep all other cells unchanged.
-    maplist([W60BOR, W60BOutRow]>>(
+    maplist({Grid,W60BMV0,W60BAllStamps,W60BAllCols}/[W60BOR, W60BOutRow]>>(
         % Retrieve the original input row.
         nth1(W60BOR, Grid, W60BInRow),
         % Build each output cell in this row.
-        maplist([W60BOC, W60BOV]>>(
+        maplist({W60BMV0,W60BAllStamps,W60BOR,W60BInRow}/[W60BOC, W60BOV]>>(
             % Read the original input cell value.
             nth1(W60BOC, W60BInRow, W60BIV),
             % Stamp cells receive the marker color.
@@ -26296,8 +26296,8 @@ arc_transform(concentric_square_rings, Grid, Out) :-
     numlist(1, W61ANC, W61ACols),
     % Build the output: colour a cell iff its Chebyshev distance from centre
     % is an exact multiple of s; otherwise output 0.
-    maplist([W61AOR, W61AOutRow]>>(
-        maplist([W61AOC, W61AOV]>>(
+    maplist({W61AColor,W61AS,W61ACR,W61ACC,W61ACols}/[W61AOR, W61AOutRow]>>(
+        maplist({W61AColor,W61AS,W61ACR,W61ACC,W61AOR}/[W61AOC, W61AOV]>>(
             % Chebyshev distance from centre dot.
             W61ADist is max(abs(W61AOR - W61ACR), abs(W61AOC - W61ACC)),
             % Colour if distance is divisible by s.
@@ -26325,7 +26325,7 @@ w61b_cell_value(W61BHR, W61BHC, W61BHSeeds, W61BHVal) :-
     findall(W61BHC3, member(W61BHC3-_-_, W61BHAll), W61BHCList),
     min_list(W61BHCList, W61BHMinC),
     % Keep only entries tied at minimum Chebyshev.
-    include([W61BHC4-_-_]>>(W61BHC4 =:= W61BHMinC), W61BHAll, W61BHTied),
+    include({W61BHMinC}/[W61BHC4-_-_]>>(W61BHC4 =:= W61BHMinC), W61BHAll, W61BHTied),
     ( W61BHTied = [_-_-W61BHWin] ->
         % Unique Chebyshev nearest: parity of Chebyshev distance decides.
         ( W61BHMinC mod 2 =:= 0 -> W61BHVal = W61BHWin ; W61BHVal = 0 )
@@ -26333,7 +26333,7 @@ w61b_cell_value(W61BHR, W61BHC, W61BHSeeds, W61BHVal) :-
         % Chebyshev tie: break by Manhattan distance.
         findall(W61BHM5, member(_-W61BHM5-_, W61BHTied), W61BHMList),
         min_list(W61BHMList, W61BHMinM),
-        include([_-W61BHM6-_]>>(W61BHM6 =:= W61BHMinM), W61BHTied, W61BHMTied),
+        include({W61BHMinM}/[_-W61BHM6-_]>>(W61BHM6 =:= W61BHMinM), W61BHTied, W61BHMTied),
         ( W61BHMTied = [_-_-W61BHMWin] ->
             % Unique Manhattan winner: parity of Chebyshev distance decides.
             ( W61BHMinC mod 2 =:= 0 -> W61BHVal = W61BHMWin ; W61BHVal = 0 )
@@ -26373,8 +26373,8 @@ arc_transform(corner_ripple_even_chebyshev, Grid, Out) :-
     numlist(1, W61BNR, W61BRows),
     numlist(1, W61BNC, W61BCols),
     % Build the output grid via the helper predicate.
-    maplist([W61BOR, W61BOutRow]>>(
-        maplist([W61BOC, W61BOV]>>(
+    maplist({W61BSeeds,W61BCols}/[W61BOR, W61BOutRow]>>(
+        maplist({W61BSeeds,W61BOR}/[W61BOC, W61BOV]>>(
             % Delegate per-cell value computation to the helper.
             w61b_cell_value(W61BOR, W61BOC, W61BSeeds, W61BOV)
         ), W61BCols, W61BOutRow)
@@ -26704,8 +26704,8 @@ arc_transform(corner_nested_frame, Grid, Out) :-
 % ERC 0.10 % build the output grid row by row
     numlist(1, W62BNR, W62BAllRows),
     numlist(1, W62BNC, W62BAllCols),
-    maplist([W62BGOR2, W62BOutRow]>>(
-        maplist([W62BGOC2, W62BGOV2]>>(
+    maplist({W62BSorted,W62BAllCols}/[W62BGOR2, W62BOutRow]>>(
+        maplist({W62BSorted,W62BGOR2}/[W62BGOC2, W62BGOV2]>>(
             ( memberchk(W62BGOR2-W62BGOC2-W62BVT2, W62BSorted) ->
                 W62BGOV2 = W62BVT2
             ;
@@ -26787,9 +26787,9 @@ arc_transform(extract_non1_bbox, Grid, Out) :-
 % ERC 0.10 % build column index list for the bounding box
     numlist(MinC, MaxC, ColRange),
 % ERC 0.10 % extract each row of the bounding box, replacing 1 with 0
-    maplist([R, OutRow]>>(
+    maplist({Grid,ColRange}/[R, OutRow]>>(
         nth1(R, Grid, InRow),
-        maplist([C, OV]>>(
+        maplist({InRow}/[C, OV]>>(
             nth1(C, InRow, V),
             ( V =:= 1 -> OV = 0 ; OV = V )
         ), ColRange, OutRow)
@@ -26902,8 +26902,8 @@ arc_transform(five_shape_fat_thin, Grid, Out) :-
 % ERC 0.10 % build the output grid row by row
     numlist(1, NR, AllRows),
     numlist(1, NC, AllCols),
-    maplist([R, OutRow]>>(
-        maplist([C, OV]>>(
+    maplist({Grid,SelCells,AllCols}/[R, OutRow]>>(
+        maplist({Grid,R,SelCells}/[C, OV]>>(
             arc_grid_at(Grid, R, C, GV),
             ( GV =:= 5 ->
                 ( member(R-C, SelCells) -> OV = 8 ; OV = 2 )
@@ -26988,8 +26988,8 @@ arc_transform(frame_stamp_at_zero_interior, Grid, Out) :-
     Stamps \= [],
 % ERC 0.10 % build the output by writing color Val to border cells of each stamp
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
-    maplist([R, OutRow]>>(
-        maplist([C, OV]>>(
+    maplist({Grid,Val,IH,IW,Stamps,AllCols}/[R, OutRow]>>(
+        maplist({Grid,Val,IH,IW,Stamps,R}/[C, OV]>>(
             arc_grid_at(Grid, R, C, GV),
 % ERC 0.10 % for each stamp, check if this cell lies on the frame border
             ( member(s(FR,FC), Stamps),
@@ -27078,7 +27078,7 @@ w64b_frames_orient(NR, NC, Scattered, OH, OW, K, Frames) :-
         IC1 is min(FC2 - 1, NC),
         IC0 =< IC1,
 % ERC 0.10 % filter scattered list to those inside the visible interior
-        include([R-C]>>(IR0 =< R, R =< IR1, IC0 =< C, C =< IC1), Scattered, I4s),
+        include({IR0,IR1,IC0,IC1}/[R-C]>>(IR0 =< R, R =< IR1, IC0 =< C, C =< IC1), Scattered, I4s),
 % ERC 0.10 % cluster must contain exactly K cells
         length(I4s, K),
         I4s \= [],
@@ -27131,8 +27131,8 @@ arc_transform(template_stamp_at_4_cluster, Grid, Out) :-
     Frames \= [],
 % ERC 0.10 % build the output: set each 0-cell inside a frame to 1; leave all other cells
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
-    maplist([R, OutRow]>>(
-        maplist([C, OV]>>(
+    maplist({Grid,NR,NC,Frames,AllCols}/[R, OutRow]>>(
+        maplist({Grid,NR,NC,R,Frames}/[C, OV]>>(
             arc_grid_at(Grid, R, C, GV),
 % ERC 0.10 % stamp only background (0) cells that fall inside a visible frame
             ( GV =:= 0,
@@ -27313,8 +27313,8 @@ arc_transform(w65a_marker_lz_path, Grid, Out) :-
 % ERC 0.10 % build output: background cells on the path become 3; all others unchanged
     numlist(1, NR, AllRows),
     numlist(1, NC, AllCols),
-    maplist([R, OutRow]>>(
-        maplist([C, OV]>>(
+    maplist({Grid,PathCells,AllCols}/[R, OutRow]>>(
+        maplist({Grid,PathCells,R}/[C, OV]>>(
             arc_grid_at(Grid, R, C, GV),
 % ERC 0.10 % only paint cells that are currently background (0)
             ( GV =:= 0, memberchk(R-C, PathCells) -> OV = 3 ; OV = GV )
@@ -27419,8 +27419,8 @@ arc_transform(w65b_frame_template_label, Grid, Out) :-
     numlist(1, OutH, OutRows),
     numlist(1, OutW, OutCols),
 % ERC 0.10 % build the output grid row by row, column by column
-    maplist([OR, OutRow]>>(
-        maplist([OC, OV]>>(
+    maplist({Grid,TR0,TC0,TH,TW,TopColor,BotColor,LftColor,RgtColor,OutH,OutW,OutCols}/[OR, OutRow]>>(
+        maplist({Grid,TR0,TC0,TH,TW,TopColor,BotColor,LftColor,RgtColor,OutH,OutW,OR}/[OC, OV]>>(
 % ERC 0.10 % four corner cells are always 0
             ( OR =:= 1,    OC =:= 1    -> OV = 0
             ; OR =:= 1,    OC =:= OutW -> OV = 0
@@ -27511,8 +27511,8 @@ arc_transform(f1cefba8, Grid, Out) :-
 % ERC 0.10 % build output grid: beams override, then frame interior, then zero exterior
     numlist(1, NR, AllRows),
     numlist(1, NC, AllCols),
-    maplist([R, OutRow]>>(
-        maplist([Co, OV]>>(
+    maplist({Grid,FR1,FR2,FC1,FC2,FrameC,FillC,VBeamCols,HBeamRows,AllCols}/[R, OutRow]>>(
+        maplist({Grid,R,FR1,FR2,FC1,FC2,FrameC,FillC,VBeamCols,HBeamRows}/[Co, OV]>>(
             ( member(Co, VBeamCols) ->
 % ERC 0.10 % vertical beam: frame region rows get FrameC; exterior rows get FillC
                 ( FR1 =< R, R =< FR2 -> OV = FrameC ; OV = FillC )
@@ -27612,8 +27612,8 @@ arc_transform(cross_arm_gap_fill, Grid, Out) :-
     sort(FillPairs0, FillPairs), FillPairs \= [],
 % ERC 0.10 % build output: replace 5 with 8 at fill positions, preserve all other cells
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
-    maplist([RI, OutRow]>>(
-        maplist([CI, OV]>>(
+    maplist({Grid,FillPairs,AllCols}/[RI, OutRow]>>(
+        maplist({Grid,FillPairs,RI}/[CI, OV]>>(
             (member(RI-CI, FillPairs) -> OV = 8 ; arc_grid_at(Grid, RI, CI, OV))
         ), AllCols, OutRow)
     ), AllRows, Out).
@@ -27671,8 +27671,8 @@ arc_transform(complete_partial_templates, Grid, Out) :-
     Adds \= [],
 % ERC 0.10 % build output: apply adds, preserve rest
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
-    maplist([RI, OutRow]>>(
-        maplist([CI, OV]>>(
+    maplist({Grid,Adds,AllCols}/[RI, OutRow]>>(
+        maplist({Grid,Adds,RI}/[CI, OV]>>(
             ( member(RI-CI-OV0, Adds), OV = OV0 -> true
             ; arc_grid_at(Grid, RI, CI, OV) )
         ), AllCols, OutRow)
@@ -27770,8 +27770,8 @@ arc_transform(fill_largest_zero_region_3, Grid, Out) :-
     sort(AllFills0, AllFills), AllFills \= [],
 % ERC 0.10 % build output: set fill cells to 3, preserve everything else
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
-    maplist([RI, OutRow]>>(
-        maplist([CI, OV]>>(
+    maplist({Grid,AllFills,AllCols}/[RI, OutRow]>>(
+        maplist({Grid,AllFills,RI}/[CI, OV]>>(
             (member(RI-CI, AllFills) -> OV = 3 ; arc_grid_at(Grid, RI, CI, OV))
         ), AllCols, OutRow)
     ), AllRows, Out).
@@ -27883,8 +27883,8 @@ arc_transform(arm_template_transfer, Grid, Out) :-
     sort(Fills0, Fills), Fills \= [],
 % ERC 0.10 % build output: write new fills, copy everything else unchanged
     numlist(1, NR, AllRows), numlist(1, NC, AllCols),
-    maplist([RI, OutRow]>>(
-        maplist([CI, OV]>>(
+    maplist({Grid,Fills,AllCols}/[RI, OutRow]>>(
+        maplist({Grid,Fills,RI}/[CI, OV]>>(
             ( member(RI-CI-Vo, Fills) -> OV=Vo ; arc_grid_at(Grid,RI,CI,OV) )
         ), AllCols, OutRow)
     ), AllRows, Out).
@@ -28312,7 +28312,7 @@ arc_extract_tile_list([cell(R,C,_)|T], Grid, [Tile|Tiles]) :-
     % ERC 0.10 %
     MaxR is MinR + 2, MaxC is MinC + 2,
     % ERC 0.10 %
-    include([cell(R2,C2,_)]>>(
+    include({MinR,MinC,MaxR,MaxC}/[cell(R2,C2,_)]>>(
         R2 < MinR ; R2 > MaxR ; C2 < MinC ; C2 > MaxC
     ), T, Remaining),
     % ERC 0.10 %
@@ -28340,8 +28340,8 @@ arc_extract_tile_matrix(Grid, MinR, MinC, Matrix) :-
     % ERC 0.10 %
     numlist(0, 2, Offsets),
     % ERC 0.10 %
-    maplist([RO, Row]>>(
-        maplist([CO, V]>>(
+    maplist({Grid,MinR,MinC,Offsets}/[RO, Row]>>(
+        maplist({Grid,MinR,MinC,RO}/[CO, V]>>(
             AR is MinR + RO, AC is MinC + CO,
             ( arc_grid_cell_value(Grid, AR, AC, V0) -> V = V0 ; V = 5 )
         ), Offsets, Row)
@@ -28413,7 +28413,7 @@ arc_assemble_9x9(Classified, Out) :-
     % ERC 0.10 %
     Positions = [tl, tc, tr, ml, mc, mr, bl, bc, br],
     % ERC 0.10 %
-    maplist([Pos, Matrix]>>(
+    maplist({Classified}/[Pos, Matrix]>>(
         ( member(cp(Pos, tile(_,_,Matrix)), Classified) -> true
         ; arc_all5_tile(Matrix)
         )
@@ -28556,13 +28556,13 @@ arc_glh_candidate_span(AllSpans, Grid, NRows1, BG, BR, R_end, BC, C_end, HolePai
     % ERC 0.10 %
     HoleCells = [cell(_,_,H)|RestH],
     % ERC 0.10 %
-    maplist([cell(_,_,V)]>>(V =:= H), RestH),
+    maplist({H}/[cell(_,_,V)]>>(V =:= H), RestH),
     % ERC 0.10 %
     H =\= BG,
     % ERC 0.10 %
     arc_glh_span_extend(Grid, R1, R2, C1, C2, BG, NRows1, BR, R_end, BC, C_end),
     % ERC 0.10 %
-    maplist([cell(R,C,_), rp(RR,RC)]>>(RR is R-BR, RC is C-BC), HoleCells, HolePairs).
+    maplist({BR,BC}/[cell(R,C,_), rp(RR,RC)]>>(RR is R-BR, RC is C-BC), HoleCells, HolePairs).
 
 % Check rows R1..R2 each have 0 or 1 non-BG cell in C1..C2; return cells with 1.
 % ERC 0.10 %
@@ -28651,8 +28651,8 @@ arc_glh_build_output(BRows, BCols, BG, H, HolePairs, Out) :-
     % ERC 0.10 %
     findall(RC, member(rp(_,RC), HolePairs), HoleCols),
     % ERC 0.10 %
-    maplist([R, Row]>>(
-        maplist([C, V]>>(
+    maplist({BG,H,ColIdxs,HoleRows,HoleCols}/[R, Row]>>(
+        maplist({BG,H,HoleRows,HoleCols,R}/[C, V]>>(
             ( memberchk(R, HoleRows) -> V = H
             ; memberchk(C, HoleCols) -> V = H
             ; V = BG
@@ -28713,8 +28713,8 @@ arc_transform(fill_chebyshev_wave, Grid, Out) :-
     % ERC 0.10 %
     numlist(0, NC1, ColIdxs),
     % ERC 0.10 %
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Grid,S,K,ColIdxs}/[R, OutRow]>>(
+        maplist({Grid,S,K,R}/[C, V]>>(
             nth0(R, Grid, GRow), nth0(C, GRow, GV),
             ( GV =\= 0 -> V = GV ; arc_fcw_val(R, C, K, S, V) )
         ), ColIdxs, OutRow)
@@ -28785,8 +28785,8 @@ arc_transform(arc_bfs_alt_color, Grid, Out) :-
     % ERC 0.10 %
     numlist(0,NR1,RI), numlist(0,NC1,CI),
     % ERC 0.10 %
-    maplist([R, Row]>>(
-        maplist([C, V]>>(
+    maplist({Grid,CA,CB,Colored,CI}/[R, Row]>>(
+        maplist({Grid,CA,CB,R,Colored}/[C, V]>>(
             nth0(R, Grid, GRowR), nth0(C, GRowR, GV),
             ( GV =:= 8 -> V = 8
             ; member(R-C-D, Colored) ->
@@ -28859,8 +28859,8 @@ arc_transform(fill_sym9_bilateral, Grid, Out) :-
     % ERC 0.10 %
     numlist(0, NC1, ColIdxs),
     % ERC 0.10 %
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Grid,NR,NC,ColIdxs}/[R, OutRow]>>(
+        maplist({Grid,NR,NC,R}/[C, V]>>(
             nth0(R, Grid, GRow), nth0(C, GRow, GV),
             ( GV =\= 9 -> V = GV
             ; MR is NR + 1 - R, MC is NC + 1 - C,
@@ -28880,7 +28880,7 @@ arc_gfb_dom(List, Dom) :-
     % ERC 0.10 %
     sort(NonZ, Uniq),
     % ERC 0.10 %
-    maplist([X, Cnt-X]>>(include(=(X), NonZ, Ms), length(Ms, Cnt)), Uniq, Pairs),
+    maplist({NonZ}/[X, Cnt-X]>>(include(=(X), NonZ, Ms), length(Ms, Cnt)), Uniq, Pairs),
     % ERC 0.10 %
     sort(1, @>=, Pairs, [_-Dom|_]).
 % ERC 0.10 %
@@ -28952,11 +28952,11 @@ arc_transform(gravity_fill_border, Grid, Out) :-
     % ERC 0.10 %
     numlist(0, NR1, AllRows), numlist(0, NC1, AllCols),
     % ERC 0.10 %
-    include([R]>>(nth0(R, Grid, Row), \+ member(0, Row)), AllRows, BRows),
+    include({Grid}/[R]>>(nth0(R, Grid, Row), \+ member(0, Row)), AllRows, BRows),
     % ERC 0.10 %
     length(BRows, 2), BRows = [TR, BR],
     % ERC 0.10 %
-    include([Ci]>>(
+    include({Grid,AllRows}/[Ci]>>(
         findall(V, (member(Ri, AllRows), nth0(Ri, Grid, Ri_Row), nth0(Ci, Ri_Row, V)), CVals),
         \+ member(0, CVals)
     ), AllCols, BCols),
@@ -28996,8 +28996,8 @@ arc_transform(gravity_fill_border, Grid, Out) :-
     % ERC 0.10 %
     numlist(TR, BR, OutRows), numlist(LC, RC, OutCols),
     % ERC 0.10 %
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Grid,FilledTriples,OutCols}/[R, OutRow]>>(
+        maplist({Grid,R,FilledTriples}/[C, V]>>(
             ( member(R-C-FV, FilledTriples) -> V = FV
             ; nth0(R, Grid, GRow), nth0(C, GRow, V)
             )
@@ -29009,7 +29009,7 @@ arc_ptm_dom(List, Dom) :-
     % ERC 0.10 %
     sort(List, Uniq),
     % ERC 0.10 %
-    maplist([X, Cnt-X]>>(include(=(X), List, Ms), length(Ms, Cnt)), Uniq, Pairs),
+    maplist({List}/[X, Cnt-X]>>(include(=(X), List, Ms), length(Ms, Cnt)), Uniq, Pairs),
     % ERC 0.10 %
     sort(1, @>=, Pairs, [_-Dom|_]).
 % ERC 0.10 %
@@ -29026,7 +29026,7 @@ arc_ptm_normalize(Cells, Norm) :-
     % ERC 0.10 %
     findall(C, member(_-C, Cells), Cs), min_list(Cs, MinC),
     % ERC 0.10 %
-    maplist([R-C, DR-DC]>>(DR is R-MinR, DC is C-MinC), Cells, Shifted),
+    maplist({MinR,MinC}/[R-C, DR-DC]>>(DR is R-MinR, DC is C-MinC), Cells, Shifted),
     % ERC 0.10 %
     sort(Shifted, Norm).
 % ERC 0.10 %
@@ -29187,8 +29187,8 @@ arc_transform(place_templates_at_markers, Grid, Out) :-
     % ERC 0.10 %
     numlist(0, MH_NR1, OutRows), numlist(0, MH_NC1, OutCols),
     % ERC 0.10 %
-    maplist([OR, OutRow]>>(
-        maplist([OC, V]>>(
+    maplist({Grid,TH_BG,MH_BG,MH_R0,MH_C0,Placements,OutCols}/[OR, OutRow]>>(
+        maplist({Grid,TH_BG,MH_BG,MH_R0,MH_C0,OR,Placements}/[OC, V]>>(
             GR is OR + MH_R0, GC is OC + MH_C0,
             ( findall(FV, (
                 member(OffR2-OffC2-CC2, Placements),
@@ -29231,9 +29231,9 @@ arc_csft_block_ok(Grid, N, R0, C0, X0) :-
     % ERC 0.10 %
     numlist(R0, R1, Rs), numlist(C0, C1, Cs),
     % ERC 0.10 %
-    maplist([R]>>(
+    maplist({Grid,X0,Cs}/[R]>>(
         nth0(R, Grid, Row),
-        maplist([C]>>(nth0(C, Row, V), V =:= X0), Cs)
+        maplist({X0,Row}/[C]>>(nth0(C, Row, V), V =:= X0), Cs)
     ), Rs).
 % ERC 0.10 %
 arc_csft_ind_pos(east,  N, MR, MC, MR, IC) :- IC is MC+N.
@@ -29326,8 +29326,8 @@ arc_transform(scaled_cross_from_template, Grid, Out) :-
     % ERC 0.10 %
     numlist(0, NR1, AllR), numlist(0, NC1, AllC),
     % ERC 0.10 %
-    maplist([R, OutRow]>>(
-        maplist([C, V]>>(
+    maplist({Grid,NewCells,AllC}/[R, OutRow]>>(
+        maplist({Grid,R,NewCells}/[C, V]>>(
             ( member(R-C-FV, NewCells) -> V = FV
             ; nth0(R, Grid, GRow), nth0(C, GRow, V)
             )
@@ -29491,9 +29491,9 @@ arc_transform(template_patch_complete, Grid, Out) :-
     % ERC 0.10 %
     sort(AllVs, UniqVs),
     % ERC 0.10 %
-    maplist([V, Count-V]>>(
+    maplist({Comps}/[V, Count-V]>>(
         % ERC 0.10 %
-        include([Comp]>>(member(_-_-V, Comp)), Comps, WithV),
+        include({V}/[Comp]>>(member(_-_-V, Comp)), Comps, WithV),
         % ERC 0.10 %
         length(WithV, Count)
     ), UniqVs, CntColors),
@@ -29502,11 +29502,11 @@ arc_transform(template_patch_complete, Grid, Out) :-
     % ERC 0.10 %
     MaxCnt >= 2,
     % ERC 0.10 %
-    maplist([Comp, Centers-Arms]>>(
+    maplist({CenterColor}/[Comp, Centers-Arms]>>(
         % ERC 0.10 %
-        include([R-C-V]>>(V =:= CenterColor), Comp, Centers),
+        include({CenterColor}/[R-C-V]>>(V =:= CenterColor), Comp, Centers),
         % ERC 0.10 %
-        include([R-C-V]>>(V =\= CenterColor), Comp, Arms)
+        include({CenterColor}/[R-C-V]>>(V =\= CenterColor), Comp, Arms)
     ), Comps, CentersArmsList),
     % ERC 0.10 %
     forall(member(Cs-_, CentersArmsList), Cs \= []),
@@ -29584,9 +29584,9 @@ arc_transform(template_patch_complete, Grid, Out) :-
     % ERC 0.10 %
     numlist(0, NR1, AllRows), numlist(0, NC1, AllCols),
     % ERC 0.10 %
-    maplist([R2, OutRow]>>(
+    maplist({Grid,FillCells,AllCols}/[R2, OutRow]>>(
         % ERC 0.10 %
-        maplist([C2, V]>>(
+        maplist({Grid,FillCells,R2}/[C2, V]>>(
             % ERC 0.10 %
             ( member(R2-C2-FV, FillCells) -> V = FV
             % ERC 0.10 %
@@ -29639,9 +29639,9 @@ arc_transform(bicolor_diagonal_rays, Grid, Out) :-
     % ERC 0.10 %
     numlist(0, NR1, AllRows), numlist(0, NC1, AllCols),
     % ERC 0.10 %
-    maplist([R, OutRow]>>(
+    maplist({Grid,SeedInfo,BGColorSet,AllCols}/[R, OutRow]>>(
         % ERC 0.10 %
-        maplist([C, V]>>(
+        maplist({Grid,SeedInfo,BGColorSet,R}/[C, V]>>(
             % ERC 0.10 %
             nth0(R, Grid, GRow), nth0(C, GRow, GV),
             % ERC 0.10 %
@@ -29752,9 +29752,9 @@ arc_transform(filter_cluster_extract, Grid, Out) :-
     % ERC 0.10 %
     numlist(0, CRH1, OutRows), numlist(0, CCW1, OutCols),
     % ERC 0.10 %
-    maplist([DRo, OutRow]>>(
+    maplist({Grid,CR0,CC0,OutCols}/[DRo, OutRow]>>(
         % ERC 0.10 %
-        maplist([DCo, V]>>(
+        maplist({Grid,CR0,CC0,DRo}/[DCo, V]>>(
             % ERC 0.10 %
             GR3 is CR0 + DRo, GC3 is CC0 + DCo,
             % ERC 0.10 %
@@ -29819,9 +29819,9 @@ arc_transform(stamp_arm_at_obstacles, Grid, Out) :-
 % ERC 0.10 %
     numlist(0, NR1, AllRows), numlist(0, NC1, AllCols),
 % ERC 0.10 %
-    maplist([R, OutRow]>>(
+    maplist({Grid,ArmVal,Stamped,AllCols}/[R, OutRow]>>(
 % ERC 0.10 %
-        maplist([C, V]>>(
+        maplist({Grid,ArmVal,R,Stamped}/[C, V]>>(
 % ERC 0.10 %
             nth0(R, Grid, GRow), nth0(C, GRow, GV),
 % ERC 0.10 %
@@ -29943,9 +29943,9 @@ arc_transform(recipe_block_layout, Grid, Out) :-
 % ERC 0.10 %
     numlist(0, NRout1, AllRows), numlist(0, NCout1, AllCols),
 % ERC 0.10 %
-    maplist([R, OutRow]>>(
+    maplist({NRout1,NCout1,FillRaw,AllCols}/[R, OutRow]>>(
 % ERC 0.10 %
-        maplist([C, V]>>(
+        maplist({R,NRout1,NCout1,FillRaw}/[C, V]>>(
 % ERC 0.10 %
             ( (R =:= 0 ; R =:= NRout1), (C =:= 0 ; C =:= NCout1) -> V = 4
 % ERC 0.10 %
@@ -30082,9 +30082,9 @@ arc_transform(staircase_grid_fill, Grid, Out) :-
 % ERC 0.10 %
         RW is MaxWC mod P,
 % ERC 0.10 %
-        maplist([R, OutRow]>>(
+        maplist({ArmV,P,D,AllCols,RA,RW}/[R, OutRow]>>(
 % ERC 0.10 %
-            maplist([C, V]>>(
+            maplist({ArmV,R,P,D,RA,RW}/[C, V]>>(
 % ERC 0.10 %
                 S is R + C,
 % ERC 0.10 %
@@ -30106,9 +30106,9 @@ arc_transform(staircase_grid_fill, Grid, Out) :-
 % ERC 0.10 %
         RW2 is MinWC mod P,
 % ERC 0.10 %
-        maplist([R, OutRow]>>(
+        maplist({ArmV,P,D,AllCols,RA2,RW2}/[R, OutRow]>>(
 % ERC 0.10 %
-            maplist([C, V]>>(
+            maplist({ArmV,R,P,D,RA2,RW2}/[C, V]>>(
 % ERC 0.10 %
                 S is R + C,
 % ERC 0.10 %
@@ -30132,9 +30132,9 @@ arc_transform(staircase_grid_fill, Grid, Out) :-
 % ERC 0.10 %
         FNARmod is FirstNewAR mod P,
 % ERC 0.10 %
-        maplist([R, OutRow]>>(
+        maplist({Grid,ArmV,NC,P,AllCols,NewWC,FirstNewAR,FNARmod}/[R, OutRow]>>(
 % ERC 0.10 %
-            maplist([C, V]>>(
+            maplist({Grid,ArmV,NC,R,P,NewWC,FirstNewAR,FNARmod}/[C, V]>>(
 % ERC 0.10 %
                 nth0(R, Grid, GRow2), nth0(C, GRow2, GV),
 % ERC 0.10 %
@@ -30187,13 +30187,13 @@ arc_transform(crop_mirror_horizontal, Grid, Out) :-
 % ERC 0.10 %
     numlist(MinR, MaxR, CropRows),
 % ERC 0.10 %
-    maplist([R, Row]>>(
+    maplist({Grid,MinC,MaxC}/[R, Row]>>(
 % ERC 0.10 %
         nth0(R, Grid, FullRow),
 % ERC 0.10 %
         numlist(MinC, MaxC, ColRange),
 % ERC 0.10 %
-        maplist([C, V]>>(nth0(C, FullRow, V)), ColRange, Cropped),
+        maplist({FullRow}/[C, V]>>(nth0(C, FullRow, V)), ColRange, Cropped),
 % ERC 0.10 %
         reverse(Cropped, Row)
 % ERC 0.10 %
@@ -30686,7 +30686,7 @@ ocir_apply_one(R, C, R1, R2, C1, C2, BG, HA, VA, AC, MO, MC, _OC, Gin, Gout) :-
 % ERC 0.10 %
         findall(Col,(between(C1,C2,Col),Col\=C),HCols),
 % ERC 0.10 %
-        foldl([Col,G,Go]>>(w53_set_cell(G,R,Col,AC,Go)), HCols, Gin, Ga)
+        foldl({R,AC}/[Col,G,Go]>>(w53_set_cell(G,R,Col,AC,Go)), HCols, Gin, Ga)
 % ERC 0.10 %
     ; Ga=Gin ),
 % ERC 0.10 %
@@ -30694,11 +30694,11 @@ ocir_apply_one(R, C, R1, R2, C1, C2, BG, HA, VA, AC, MO, MC, _OC, Gin, Gout) :-
 % ERC 0.10 %
         findall(RR,(between(R1,R2,RR),RR\=R),VRows),
 % ERC 0.10 %
-        foldl([RR,G,Go]>>(w53_set_cell(G,RR,C,AC,Go)), VRows, Ga, Gb)
+        foldl({C,AC}/[RR,G,Go]>>(w53_set_cell(G,RR,C,AC,Go)), VRows, Ga, Gb)
 % ERC 0.10 %
     ; Gb=Ga ),
 % ERC 0.10 %
-    foldl([DR-DC,G,Go]>>(
+    foldl({R,C,R1,R2,C1,C2,MC}/[DR-DC,G,Go]>>(
 % ERC 0.10 %
         MR is R+DR, MCo is C+DC,
 % ERC 0.10 %
@@ -30761,7 +30761,7 @@ arc_transform(template_stamp_at_markers, Grid, Out) :-
 % ERC 0.10 %
     DAB is BRt-AR, DABc is BCt-AC,
 % ERC 0.10 %
-    include([Comp]>>(Comp=[_-_-ColA|_]), SqComps, AMarkers),
+    include({ColA}/[Comp]>>(Comp=[_-_-ColA|_]), SqComps, AMarkers),
 % ERC 0.10 %
     length(Grid, NR), nth0(0, Grid, GR00), length(GR00, NC),
 % ERC 0.10 %
@@ -30909,7 +30909,7 @@ tsam_stamp_cell(AR, AC, ATR, ATC, N, Iso, R-C-V, Gin, Gout) :-
 % ERC 0.10 %
     findall(I-J,(between(0,N1,I),between(0,N1,J)),IJs),
 % ERC 0.10 %
-    foldl([I-J,G,Go]>>(R2 is SR+I, C2 is SC+J, w53_set_cell(G,R2,C2,V,Go)),
+    foldl({V,SR,SC}/[I-J,G,Go]>>(R2 is SR+I, C2 is SC+J, w53_set_cell(G,R2,C2,V,Go)),
 % ERC 0.10 %
           IJs, Gin, Gout).
 % ERC 0.10 %
@@ -31001,7 +31001,7 @@ w72_place_ring(NR, NC, R-C-V, Gin, Gout) :-
 % ERC 0.10 %
             RingCells),
 % ERC 0.10 %
-    foldl([Rc-Cc, G, Go]>>(w53_set_cell(G, Rc, Cc, RC, Go)),
+    foldl({RC}/[Rc-Cc, G, Go]>>(w53_set_cell(G, Rc, Cc, RC, Go)),
 % ERC 0.10 %
           RingCells, Gin, Gout).
 % ERC 0.10 %
@@ -31063,7 +31063,7 @@ w72_frame_color(Comp, FC) :-
 % ERC 0.10 %
     sort(Vs, Unique),
 % ERC 0.10 %
-    maplist([V, V-N]>>(include(=(V), Vs, Sub), length(Sub, N)),
+    maplist({Vs}/[V, V-N]>>(include(=(V), Vs, Sub), length(Sub, N)),
 % ERC 0.10 %
             Unique, Pairs),
 % ERC 0.10 %
@@ -31111,7 +31111,7 @@ w72_find_rot(Markers, NonFcOffs, NR, NC, NewCR, NewCC, Iso) :-
 % ERC 0.10 %
 w72_place_tpl(Comp, OldCR, OldCC, NewCR, NewCC, Iso, NR, NC, Gin, Gout) :-
 % ERC 0.10 %
-    foldl([R-C-V, G, Go]>>(
+    foldl({OldCR,OldCC,NewCR,NewCC,Iso,NR,NC}/[R-C-V, G, Go]>>(
 % ERC 0.10 %
               DR is R - OldCR, DC is C - OldCC,
 % ERC 0.10 %
@@ -31142,7 +31142,7 @@ arc_transform(cross_arm_180, Grid, Out) :-
 % ERC 0.10 %
     w73_best_center(Cells1, NR, NC, R2, C2),
 % ERC 0.10 %
-    include([PR-PC]>>(MR is R2-PR, MC is C2-PC,
+    include({NR,NC,Cells1,R2,C2}/[PR-PC]>>(MR is R2-PR, MC is C2-PC,
 % ERC 0.10 %
                       MR >= 0, MR < NR, MC >= 0, MC < NC,
 % ERC 0.10 %
@@ -31174,7 +31174,7 @@ w73_best_center(Cells1, NR, NC, BestR2, BestC2) :-
 % ERC 0.10 %
         between(1, MaxR2, R2), between(1, MaxC2, C2),
 % ERC 0.10 %
-        include([PR-PC]>>(MR is R2-PR, MC is C2-PC,
+        include({Cells1,NR,NC,R2,C2}/[PR-PC]>>(MR is R2-PR, MC is C2-PC,
 % ERC 0.10 %
                           MR >= 0, MR < NR, MC >= 0, MC < NC,
 % ERC 0.10 %
@@ -31438,7 +31438,7 @@ w74_filter_1d(ShapeNorm, Cluster, Placements, Filtered) :-
 % ERC 0.10 %
         sort(CRvs, OrigRows),
 % ERC 0.10 %
-        include([P]>>(forall(member(Rp-_, P), member(Rp, OrigRows))), Placements, Filtered)
+        include({OrigRows}/[P]>>(forall(member(Rp-_, P), member(Rp, OrigRows))), Placements, Filtered)
 % ERC 0.10 %
     ; UDCs = [_] ->
 % ERC 0.10 %
@@ -31446,7 +31446,7 @@ w74_filter_1d(ShapeNorm, Cluster, Placements, Filtered) :-
 % ERC 0.10 %
         sort(CCvs, OrigCols),
 % ERC 0.10 %
-        include([P]>>(forall(member(_-Cp, P), member(Cp, OrigCols))), Placements, Filtered)
+        include({OrigCols}/[P]>>(forall(member(_-Cp, P), member(Cp, OrigCols))), Placements, Filtered)
 % ERC 0.10 %
     ; Filtered = Placements
 % ERC 0.10 %
@@ -31510,7 +31510,7 @@ arc_transform(assemble_pieces_at_5_joints, Grid, Out) :-
     % Start from a blank output grid of the preserved height and new width.
     findall(Row2,(between(1,NR,_),length(Row2,NCOut),maplist(=(0),Row2)), BlankGrid),
     % Paint every assembled cell that falls inside the output bounds.
-    foldl([R2-C2-V, G, Go]>>(
+    foldl({NR,NCOut}/[R2-C2-V, G, Go]>>(
         % Write the cell if in range, otherwise leave the grid unchanged.
         (R2>=0,R2<NR,C2>=0,C2<NCOut -> w53_set_cell(G,R2,C2,V,Go) ; Go=G)
     ), AllCells, BlankGrid, Out).
@@ -31631,7 +31631,7 @@ arc_transform(stamp_5clusters_into_2region_holes, Grid, Out) :-
 % ERC 0.10 %
     w75_comps(NZC76, Grid, AllComps76),
 % ERC 0.10 %
-    include([Comp76]>>(forall(member(R-C,Comp76),(nth0(R,Grid,Row2),nth0(C,Row2,5)))), AllComps76, Clusters0),
+    include({Grid}/[Comp76]>>(forall(member(R-C,Comp76),(nth0(R,Grid,Row2),nth0(C,Row2,5)))), AllComps76, Clusters0),
 % ERC 0.10 %
     maplist([Comp76,K-Comp76]>>(
 % ERC 0.10 %
@@ -31723,7 +31723,7 @@ w76_place_all([Cluster|Rest], OrigGrid, G0, NC1, NR1, TwoRows, HoleGroups, UsedH
 % ERC 0.10 %
     intersection(Placement,UsedA,[]),
 % ERC 0.10 %
-    include([R2-_]>>(member(R2,TwoRows)), Placement, InRegion),
+    include({TwoRows}/[R2-_]>>(member(R2,TwoRows)), Placement, InRegion),
 % ERC 0.10 %
     InRegion\=[],
 % ERC 0.10 %
@@ -31780,7 +31780,7 @@ arc_transform(stamp_keyed_patterns_into_holes, Grid, Out) :-
 % ERC 0.10 %
     findall(Row77,(between(1,OutR77,_),length(Row77,OutC77),maplist(=(2),Row77)), Out77Start),
 % ERC 0.10 %
-    foldl([Tmpl,G,Go]>>(w77_place_tmpl(Grid,Tmpl,Holes77,OutR77,OutC77,G,Go)), Templates, Out77Start, Out).
+    foldl({Grid,OutR77,OutC77,Holes77}/[Tmpl,G,Go]>>(w77_place_tmpl(Grid,Tmpl,Holes77,OutR77,OutC77,G,Go)), Templates, Out77Start, Out).
 % ERC 0.10 %
 w77_place_tmpl(Grid, Tmpl, Holes, OutR, OutC, GIn, GOut) :-
 % ERC 0.10 %
@@ -31790,7 +31790,7 @@ w77_place_tmpl(Grid, Tmpl, Holes, OutR, OutC, GIn, GOut) :-
 % ERC 0.10 %
         msort(NT77, NTS77), sort(NTS77, UNT77),
 % ERC 0.10 %
-        maplist([V77,N77-V77]>>(include(=(V77),NTS77,S77),length(S77,N77)), UNT77, Cnt77),
+        maplist({NTS77}/[V77,N77-V77]>>(include(=(V77),NTS77,S77),length(S77,N77)), UNT77, Cnt77),
 % ERC 0.10 %
         max_member(_-Color77, Cnt77),
 % ERC 0.10 %
@@ -31848,9 +31848,9 @@ w77_rot_norm(T2, TC, T2N, TCN) :-
 % ERC 0.10 %
         findall(DR,member(DR-_,AllIn77),DRsIn77), max_list(DRsIn77,MaxDRn77),
 % ERC 0.10 %
-        maplist([DR-DC,DC-NR77]>>(NR77 is MaxDRn77-DR), T2, T2R0),
+        maplist({MaxDRn77}/[DR-DC,DC-NR77]>>(NR77 is MaxDRn77-DR), T2, T2R0),
 % ERC 0.10 %
-        maplist([DR-DC,DC-NR77]>>(NR77 is MaxDRn77-DR), TC, TCR0),
+        maplist({MaxDRn77}/[DR-DC,DC-NR77]>>(NR77 is MaxDRn77-DR), TC, TCR0),
 % ERC 0.10 %
         append(T2R0,TCR0,AllR77),
 % ERC 0.10 %
@@ -31890,7 +31890,7 @@ w77_try_place(T2, TCol, Color, Holes, OutR, OutC, GIn, GOut) :-
 % ERC 0.10 %
     !,
 % ERC 0.10 %
-    foldl([PR-PC0,G,Go]>>(w53_set_cell(G,PR,PC0,Color,Go)), PColp77, GIn, GOut).
+    foldl({Color}/[PR-PC0,G,Go]>>(w53_set_cell(G,PR,PC0,Color,Go)), PColp77, GIn, GOut).
 % -----------------------------------------------------------------------
 % Wave 78: assemble_concentric_rings (4290ef0e)
 % -----------------------------------------------------------------------
@@ -31903,7 +31903,7 @@ arc_transform(assemble_concentric_rings, Grid, Out) :-
 % Sort the non-zero values keeping duplicates, then collapse to the unique set.
     msort(NZVals78, NZS78), sort(NZS78, UVals78),
 % Count how many times each unique colour occurs.
-    maplist([V78,N78-V78]>>(include(=(V78),NZS78,S78),length(S78,N78)), UVals78, CVCounts78),
+    maplist({NZS78}/[V78,N78-V78]>>(include(=(V78),NZS78,S78),length(S78,N78)), UVals78, CVCounts78),
 % The most frequent non-zero colour is the background.
     max_member(_-BG78, CVCounts78),
 % The fragment colours are every unique non-zero colour that is not the background.
@@ -32058,11 +32058,11 @@ arc_transform(reflect_chain_at_markers, Grid, Out) :-
 % ERC 0.10 %
     msort(AVals79, AVS79),
 % ERC 0.10 %
-    maplist([Comp79,Comp79-Root79]>>(w79_comp_root(Grid,Comp79,AVS79,Root79)), Comps79, CRPairs79),
+    maplist({Grid,AVS79}/[Comp79,Comp79-Root79]>>(w79_comp_root(Grid,Comp79,AVS79,Root79)), Comps79, CRPairs79),
 % ERC 0.10 %
     findall(R-C,(nth0(R,Grid,Row79c),nth0(C,Row79c,Vo79),Vo79\=0), Occ79),
 % ERC 0.10 %
-    foldl([Comp79-Root79, G79-SeenC79, Go79-NS79]>>(
+    foldl({Grid,NR79,NC79,CRPairs79,Occ79}/[Comp79-Root79, G79-SeenC79, Go79-NS79]>>(
 % ERC 0.10 %
         w79_process_comp(Grid,Comp79,Root79,CRPairs79,Occ79,NR79,NC79,SeenC79,G79,Go79,NS79)
 % ERC 0.10 %
@@ -32074,11 +32074,11 @@ w79_comp_root(Grid, Comp, AVS, Root) :-
 % ERC 0.10 %
     msort(Vals, VS79r), sort(VS79r, UV79r),
 % ERC 0.10 %
-    maplist([V,N-V]>>(include(=(V),VS79r,S),length(S,N)), UV79r, NVC79),
+    maplist({VS79r}/[V,N-V]>>(include(=(V),VS79r,S),length(S,N)), UV79r, NVC79),
 % ERC 0.10 %
     max_member(MaxN79-_, NVC79),
 % ERC 0.10 %
-    include([N-_]>>(N=:=MaxN79), NVC79, Tied79),
+    include({MaxN79}/[N-_]>>(N=:=MaxN79), NVC79, Tied79),
 % ERC 0.10 %
     maplist([_-V,V]>>true, Tied79, TiedCols79),
 % ERC 0.10 %
@@ -32088,7 +32088,7 @@ w79_tiebreak([Single], _, Single) :- !.
 % ERC 0.10 %
 w79_tiebreak(TiedCols, AVS, Root) :-
 % ERC 0.10 %
-    maplist([Vt,Nt-Vt]>>(include(=(Vt),AVS,St),length(St,Nt)), TiedCols, GNC79),
+    maplist({AVS}/[Vt,Nt-Vt]>>(include(=(Vt),AVS,St),length(St,Nt)), TiedCols, GNC79),
 % ERC 0.10 %
     max_member(_-Root, GNC79).
 % ERC 0.10 %
@@ -32176,7 +32176,7 @@ w79_follow(Grid, Src, SCR-SCC, DCR-DCC, DCol, Used, Occ, NR, NC, GIn, GOut) :-
 % ERC 0.10 %
     sort([DCR-DCC|Reflected79], Acc79),
 % ERC 0.10 %
-    foldl([R2-C2,G,Go]>>(w53_set_cell(G,R2,C2,DCol,Go)), Acc79, GIn, GMid79),
+    foldl({DCol}/[R2-C2,G,Go]>>(w53_set_cell(G,R2,C2,DCol,Go)), Acc79, GIn, GMid79),
 % ERC 0.10 %
     NewUsed79=[DCol|Used],
 % ERC 0.10 %
@@ -32200,7 +32200,7 @@ w79_chain(Grid, Acc, DCR-DCC, Used, Occ, NR, NC, G0, G) :-
 % ERC 0.10 %
     sort(NextLinks, NextLinksU),
 % ERC 0.10 %
-    foldl([NR3-NC3-NV3,Gin,Gout]>>(
+    foldl({Grid,Acc,DCR,DCC,Used,Occ,NR,NC}/[NR3-NC3-NV3,Gin,Gout]>>(
 % ERC 0.10 %
         w79_follow(Grid,Acc,DCR-DCC,NR3-NC3,NV3,Used,Occ,NR,NC,Gin,Gout)
 % ERC 0.10 %

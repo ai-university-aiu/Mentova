@@ -78,7 +78,7 @@ substitute(Expr, Var, Val, Result) :-
     % Execute: Expr =.. [F|Args],.
     Expr =.. [F|Args],
     % State a fact for 'maplist' with the arguments listed below.
-    maplist([A, R]>>(substitute(A, Var, Val, R)), Args, RArgs),
+    maplist({Var,Val}/[A, R]>>(substitute(A, Var, Val, R)), Args, RArgs),
     % Execute: Result =.. [F|RArgs]..
     Result =.. [F|RArgs].
 

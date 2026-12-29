@@ -79,6 +79,8 @@
 
 % Load standard list utilities.
 :- use_module(library(lists), [member/2, length/2]).
+% Declare implies as an infix operator so the premises below can be read.
+:- op(700, xfx, implies).
 
 % ---------------------------------------------------------------------------
 % Level 1 helper: reflex coordination
